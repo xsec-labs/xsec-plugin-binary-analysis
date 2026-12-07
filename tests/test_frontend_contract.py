@@ -1,9 +1,14 @@
 import json
+import re
 import unittest
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
+FRONTEND = "com.xsec.desktop/frontend/index.js"
+# Snapshot of the host's theme variables (go/internal/app/webplugins.go themeVars),
+# light and dark. Regenerate it when the host token set changes.
+TOKENS = ROOT / "tests" / "frontend_render" / "host-theme.json"
 EXPECTED_TOOLS = {
     "binary_sample_import": "binary.sample.import",
     "binary_samples_list": "binary.analysis.read",
@@ -55,6 +60,36 @@ class FrontendContractTests(unittest.TestCase):
         self.assertEqual(server["type"], "stdio")
         self.assertEqual(server["command"], "./bin/binary-analysis-mcp")
         self.assertEqual(server["cwd"], "${PLUGIN_DATA}")
+
+    def test_frontend_host_requests_are_literal_and_declared(self):
+        manifest = json.loads((ROOT / "plugin.json").read_text(encoding="utf-8"))
+        methods = manifest["extensions"]["com.xsec.desktop"]["frontendApi"]["methods"]
+        source = (ROOT / FRONTEND).read_text(encoding="utf-8")
+        requested = re.findall(r'host\.request\(\s*"([^"]+)"', source)
+        # The Desktop validator only accepts literal method names.
+        self.assertEqual(source.count("host.request("), len(requested))
+        self.assertEqual(set(requested), set(methods))
+
+    def test_frontend_styles_use_host_tokens_and_documented_rules(self):
+        source = (ROOT / FRONTEND).read_text(encoding="utf-8")
+        pushed = set(json.loads(TOKENS.read_text(encoding="utf-8"))["light"])
+        self.assertLessEqual(set(re.findall(r"--xsec-([a-z0-9-]+)", source)), pushed)
+        # text-accent is a solid fill (docs/plugins/agent-handover.md); text and the focus ring use accent.
+        fill_lines = [line for line in source.splitlines() if "var(--xsec-text-accent" in line]
+        self.assertEqual(len(fill_lines), 1)
+        self.assertIn("--fill:", fill_lines[0])
+        # A var() inside oklch(from ...) fails in older WebViews.
+        self.assertNotIn("oklch(from", source)
+        self.assertNotIn("--info", source)
+        # The host root is the only <main>; the plugin must not create another.
+        self.assertIsNone(re.search(r'\bel\(\s*"main"', source))
+        styles = re.search(r"style\.textContent = `(.*?)`", source, re.S)
+        self.assertIsNotNone(styles)
+        # Colours come from host tokens. Only the --ba-fb-* fallbacks and the select
+        # chevron (a data URI, which cannot read CSS variables) may be literal.
+        css = re.sub(r'url\("data:[^"]*"\)', "", styles.group(1))
+        css = re.sub(r"--ba-fb-[a-z]+:#[0-9a-fA-F]{3,8}", "", css)
+        self.assertIsNone(re.search(r"#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab)\(", css))
 
 
 if __name__ == "__main__":
