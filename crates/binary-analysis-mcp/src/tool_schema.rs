@@ -5,8 +5,8 @@ pub fn tools() -> Vec<Tool> {
     vec![
         descriptor(
             "binary_sample_import",
-            "Open the Host-authorized sample import flow; Fat Mach-O imports expose architecture-specific slice records that must be selected for analysis.",
-            empty(),
+            "Import a binary sample: pass an absolute path to import that file after the user confirms it, or omit path to choose the file in the Host file dialog. Fat Mach-O imports expose architecture-specific slice records that must be selected for analysis.",
+            sample_import(),
         ),
         descriptor(
             "binary_samples_list",
@@ -124,6 +124,12 @@ fn empty() -> Map<String, Value> {
     schema(json!({ "type": "object", "additionalProperties": false }))
 }
 
+fn sample_import() -> Map<String, Value> {
+    schema(
+        json!({ "type": "object", "additionalProperties": false, "properties": { "path": { "type": "string", "minLength": 1, "description": "Absolute path of a local binary sample. Omit it to choose the file in the Host file dialog." } } }),
+    )
+}
+
 fn page() -> Map<String, Value> {
     schema(
         json!({ "type": "object", "additionalProperties": false, "properties": { "cursor": { "type": "string" }, "limit": { "type": "integer", "minimum": 1, "maximum": 200 } } }),
@@ -238,7 +244,7 @@ fn schema(value: Value) -> Map<String, Value> {
 mod tests {
     use serde_json::json;
 
-    use super::analysis_start;
+    use super::{analysis_start, sample_import};
 
     #[test]
     fn full_mode_is_default_and_fast_remains_selectable() {
@@ -250,5 +256,15 @@ mod tests {
             schema["properties"]["mode"]["enum"],
             json!(["full", "fast"])
         );
+    }
+
+    #[test]
+    fn sample_import_takes_an_optional_path() {
+        let schema = sample_import();
+
+        assert_eq!(schema["additionalProperties"], json!(false));
+        assert!(schema.get("required").is_none());
+        assert_eq!(schema["properties"]["path"]["type"], json!("string"));
+        assert_eq!(schema["properties"]["path"]["minLength"], json!(1));
     }
 }
