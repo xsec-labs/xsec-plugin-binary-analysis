@@ -12,8 +12,8 @@ signer secret, project id, assignment id, session id, role, context handle, PID 
 runtime load base. The XSEC Host supplies that state and rejects caller-owned equivalents.
 
 1. Import the sample and record its `sampleSha256`, format, slice, image and coverage.
-   Pass `path` (an absolute path) to import that file. The Host asks the user to confirm every
-   path import, including files inside the workspace, before it copies the sample; if the user
+   Pass `path` (an absolute path) to import that file. The Host asks the user to confirm a
+   path import before it copies the sample, unless the file is inside the session's workspace; if the user
    declines, do not retry that path. Omit `path` only when no path is known: the Host then opens
    its file dialog. A cancelled dialog and a runtime without a dialog are reported as different
    errors; neither creates a sample.
