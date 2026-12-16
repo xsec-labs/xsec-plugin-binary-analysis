@@ -1,4 +1,5 @@
 use std::fs;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::thread;
@@ -279,24 +280,7 @@ fn run_r2(bundle: &EngineBundle, sample: &ManagedSample, script: &str) -> Result
         .env("SLEIGHHOME", &bundle.sleigh_dir)
         .stdin(Stdio::null());
     set_engine_library_search_path(&mut command, &bundle.r2_prefix, &bundle.plugin_dir)?;
-    let mut child = command
-        .stderr(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .context("start reviewed radare2")?;
-    let started = Instant::now();
-    while child.try_wait()?.is_none() {
-        if started.elapsed() > R2_TIMEOUT {
-            child.kill().context("terminate timed-out radare2")?;
-            let _ = child.wait();
-            bail!(
-                "radare2 analysis timed out after {} seconds",
-                R2_TIMEOUT.as_secs()
-            );
-        }
-        thread::sleep(POLL_INTERVAL);
-    }
-    let output = child.wait_with_output().context("collect radare2 output")?;
+    let output = run_with_timeout(&mut command, R2_TIMEOUT)?;
     if !output.status.success() {
         bail!(
             "radare2 analysis failed: {}",
@@ -304,6 +288,59 @@ fn run_r2(bundle: &EngineBundle, sample: &ManagedSample, script: &str) -> Result
         );
     }
     String::from_utf8(output.stdout).context("radare2 emitted non-UTF-8 JSON")
+}
+
+/// Runs the child, collecting stdout and stderr, and kills it once `timeout` has passed.
+///
+/// The pipes must be drained while the child runs. Reading them only after the child exits
+/// deadlocks any child whose output passes the pipe buffer (about 64 KiB): it blocks on the
+/// write and never exits, so the timeout fires whatever its value. This is how the full
+/// analysis of /bin/ls stalled.
+fn run_with_timeout(command: &mut Command, timeout: Duration) -> Result<std::process::Output> {
+    let mut child = command
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .context("start reviewed radare2")?;
+    let stdout = child.stdout.take().context("capture radare2 stdout")?;
+    let stderr = child.stderr.take().context("capture radare2 stderr")?;
+    let stdout_reader = thread::spawn(move || read_pipe(stdout));
+    let stderr_reader = thread::spawn(move || read_pipe(stderr));
+    let started = Instant::now();
+    let status = loop {
+        if let Some(status) = child.try_wait()? {
+            break status;
+        }
+        if started.elapsed() > timeout {
+            child.kill().context("terminate timed-out radare2")?;
+            let _ = child.wait();
+            bail!(
+                "radare2 analysis timed out after {} seconds",
+                timeout.as_secs()
+            );
+        }
+        thread::sleep(POLL_INTERVAL);
+    };
+    let stdout = join_pipe(stdout_reader, "stdout")?;
+    let stderr = join_pipe(stderr_reader, "stderr")?;
+    Ok(std::process::Output {
+        status,
+        stdout,
+        stderr,
+    })
+}
+
+fn read_pipe(mut pipe: impl Read) -> std::io::Result<Vec<u8>> {
+    let mut buf = Vec::new();
+    pipe.read_to_end(&mut buf)?;
+    Ok(buf)
+}
+
+fn join_pipe(reader: thread::JoinHandle<std::io::Result<Vec<u8>>>, name: &str) -> Result<Vec<u8>> {
+    reader
+        .join()
+        .map_err(|_| anyhow::anyhow!("radare2 {name} reader panicked"))?
+        .with_context(|| format!("collect radare2 {name}"))
 }
 
 fn normalize_json(sample: &ManagedSample, value: Value) -> Value {
@@ -364,4 +401,29 @@ fn checked_child(root: &Path, relative: &str) -> Result<PathBuf> {
         bail!("engine path escapes the plugin artifact");
     }
     Ok(child)
+}
+
+#[cfg(all(test, unix))]
+mod pipe_tests {
+    use super::*;
+
+    #[test]
+    fn output_larger_than_a_pipe_buffer_is_collected_while_the_child_runs() {
+        let mut command = Command::new("sh");
+        command.args(["-c", "head -c 3000000 /dev/zero"]);
+        let output = run_with_timeout(&mut command, Duration::from_secs(10)).unwrap();
+        assert!(output.status.success());
+        assert_eq!(output.stdout.len(), 3_000_000);
+    }
+
+    #[test]
+    fn a_child_that_runs_past_the_limit_is_killed_and_reported() {
+        let mut command = Command::new("sh");
+        command.args(["-c", "exec sleep 30"]);
+        let err = run_with_timeout(&mut command, Duration::from_secs(1)).unwrap_err();
+        assert!(
+            err.to_string().contains("timed out after 1 seconds"),
+            "{err}"
+        );
+    }
 }

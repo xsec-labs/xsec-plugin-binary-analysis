@@ -6,11 +6,17 @@ description: Analyze Host-authorized PE, ELF, Mach-O, Fat Mach-O or WASM samples
 # Binary analysis
 
 Only work on samples returned by `binary_sample_import` or `binary_samples_list`.
-Never request or construct a local path, radare2 command, shell command, signer secret,
-project id, assignment id, session id, role, context handle, PID reuse token or runtime
-load base. The XSEC Host supplies that state and rejects caller-owned equivalents.
+Pass a local path to `binary_sample_import` only when the user gave that path or named the
+file to import; never construct one yourself. Never request a radare2 command, shell command,
+signer secret, project id, assignment id, session id, role, context handle, PID reuse token or
+runtime load base. The XSEC Host supplies that state and rejects caller-owned equivalents.
 
 1. Import the sample and record its `sampleSha256`, format, slice, image and coverage.
+   Pass `path` (an absolute path) to import that file. The Host asks the user to confirm a
+   path import before it copies the sample, unless the file is inside the session's workspace; if the user
+   declines, do not retry that path. Omit `path` only when no path is known: the Host then opens
+   its file dialog. A cancelled dialog and a runtime without a dialog are reported as different
+   errors; neither creates a sample.
    A Fat Mach-O import returns a container plus architecture-specific sample records; choose
    the record with the requested `slice` and pass that record's `sampleId` to analysis.
 2. Call `binary_analysis_start` with `mode: "full"` unless the user explicitly chooses
