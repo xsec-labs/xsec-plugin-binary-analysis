@@ -18,6 +18,10 @@ use crate::{
 const ENGINE_VERSION: &str = "radare2-6.2.2+r2ghidra-6.2.2";
 const R2_TIMEOUT: Duration = Duration::from_secs(120);
 const POLL_INTERVAL: Duration = Duration::from_millis(25);
+const SUMMARY_SCRIPT: &str = "ij";
+const FUNCTIONS_SCRIPT: &str = "aaaa;aflj";
+const STRINGS_SCRIPT: &str = "izzj";
+const IMPORTS_SCRIPT: &str = "iij";
 
 /// Locations are release-artifact-owned, canonicalized and never accepted from
 /// an MCP argument. The Factory validates this layout before publication.
@@ -64,10 +68,10 @@ impl EngineBundle {
 }
 
 pub fn full_analysis(sample: &ManagedSample, bundle: &EngineBundle) -> Result<AnalysisSnapshot> {
-    let summary = r2_json(bundle, sample, "aaaa;ij")?;
-    let functions = r2_array(bundle, sample, "aaaa;aflj")?;
-    let strings = r2_array(bundle, sample, "aaaa;izj")?;
-    let imports = r2_array(bundle, sample, "aaaa;iij")?;
+    let summary = r2_json(bundle, sample, SUMMARY_SCRIPT)?;
+    let functions = r2_array(bundle, sample, FUNCTIONS_SCRIPT)?;
+    let strings = r2_array(bundle, sample, STRINGS_SCRIPT)?;
+    let imports = r2_array(bundle, sample, IMPORTS_SCRIPT)?;
     let revision = full_revision(sample, bundle)?;
     Ok(AnalysisSnapshot {
         revision,
@@ -414,6 +418,14 @@ mod pipe_tests {
         let output = run_with_timeout(&mut command, Duration::from_secs(10)).unwrap();
         assert!(output.status.success());
         assert_eq!(output.stdout.len(), 3_000_000);
+    }
+
+    #[test]
+    fn full_analysis_scans_whole_binary_strings_and_runs_aaaa_only_for_functions() {
+        assert_eq!(SUMMARY_SCRIPT, "ij");
+        assert_eq!(FUNCTIONS_SCRIPT, "aaaa;aflj");
+        assert_eq!(STRINGS_SCRIPT, "izzj");
+        assert_eq!(IMPORTS_SCRIPT, "iij");
     }
 
     #[test]
