@@ -10,19 +10,29 @@ use super::BinaryAnalysisServer;
 const CONTEXT_HANDLE_META_KEY: &str = "com.xsec.desktop/contextHandle";
 const RESPONSE_BUDGET_BYTES: usize = 48 * 1024;
 
+fn host_method_for_tool(tool: &str) -> Result<&'static str, String> {
+    match tool {
+        "binary_sample_import" => Ok("host.fs.importArtifact"),
+        "binary_samples_list" => Ok("host.fs.list"),
+        "binary_sample_info" => Ok("host.fs.stat"),
+        "binary_evidence_create" => Ok("host.project.evidence.create"),
+        "binary_debug_launch" | "binary_debug_attach" => Ok("host.debug.session.start"),
+        "binary_debug_control" | "binary_debug_write" => Ok("host.debug.session.command"),
+        "binary_debug_snapshot" => Ok("host.debug.snapshot"),
+        "binary_patch_export" => Ok("host.signing.patch.export"),
+        "binary_sign_configure" => Ok("host.signing.sign"),
+        other => Err(format!("unsupported binary host tool: {other}")),
+    }
+}
+
 pub(super) async fn host_value(
     server: &BinaryAnalysisServer,
     handle: &str,
     tool: &str,
     params: Value,
 ) -> Result<Value, String> {
-    host_typed(
-        server,
-        handle,
-        &format!("xsec.binary-analysis.{tool}"),
-        params,
-    )
-    .await
+    let method = host_method_for_tool(tool)?;
+    host_typed(server, handle, method, params).await
 }
 
 pub(super) async fn host_typed<T: DeserializeOwned>(

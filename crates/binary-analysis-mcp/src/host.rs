@@ -5,8 +5,9 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use url::Url;
 
+const HOST_RPC_URL_ENV: &str = "XSEC_HOST_RPC_URL";
 const HOST_RPC_ENDPOINT_ENV: &str = "XSEC_PLUGIN_HOST_RPC_ENDPOINT";
-const CONTEXT_METHOD: &str = "xsec.binary-analysis.context";
+const CONTEXT_METHOD: &str = "host.context.resolve";
 
 #[derive(Clone)]
 pub struct HostClient {
@@ -40,10 +41,16 @@ struct HostRpcError {
 
 impl HostClient {
     pub fn from_environment() -> Result<Self> {
-        let endpoint = match std::env::var(HOST_RPC_ENDPOINT_ENV) {
-            Ok(value) => Some(validate_endpoint(&value)?),
-            Err(std::env::VarError::NotPresent) => None,
-            Err(error) => return Err(error).context("read XSEC_PLUGIN_HOST_RPC_ENDPOINT"),
+        let endpoint = match std::env::var(HOST_RPC_URL_ENV) {
+            Ok(value) if !value.trim().is_empty() => Some(validate_endpoint(&value)?),
+            Ok(_) | Err(std::env::VarError::NotPresent) => {
+                match std::env::var(HOST_RPC_ENDPOINT_ENV) {
+                    Ok(value) => Some(validate_endpoint(&value)?),
+                    Err(std::env::VarError::NotPresent) => None,
+                    Err(error) => return Err(error).context("read XSEC_PLUGIN_HOST_RPC_ENDPOINT"),
+                }
+            }
+            Err(error) => return Err(error).context("read XSEC_HOST_RPC_URL"),
         };
         Ok(Self {
             endpoint,
