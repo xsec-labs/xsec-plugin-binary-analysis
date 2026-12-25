@@ -90,7 +90,7 @@ impl Store {
         let snapshot_json =
             serde_json::to_string(snapshot).context("serialize analysis snapshot")?;
         self.with_connection(|connection| {
-            connection.execute("INSERT INTO snapshots(revision_id, assignment_id, sample_id, snapshot_json, created_at) VALUES(?1, ?2, ?3, ?4, ?5)", params![snapshot.revision.id, assignment_id, sample_id, snapshot_json, now()?])?;
+            connection.execute("INSERT INTO snapshots(revision_id, assignment_id, sample_id, snapshot_json, created_at) VALUES(?1, ?2, ?3, ?4, ?5) ON CONFLICT(revision_id, assignment_id) DO UPDATE SET sample_id=excluded.sample_id, snapshot_json=excluded.snapshot_json, created_at=excluded.created_at", params![snapshot.revision.id, assignment_id, sample_id, snapshot_json, now()?])?;
             update_job(connection, job_id, assignment_id, "completed", None, Some(&snapshot.revision.id))
         })
     }
@@ -163,8 +163,8 @@ impl Store {
 
     fn migrate(&self) -> Result<()> {
         self.with_connection(|connection| {
-            connection.execute_batch("PRAGMA foreign_keys=ON; CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY, assignment_id TEXT NOT NULL, state TEXT NOT NULL, kind TEXT NOT NULL, error TEXT, revision_id TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS snapshots(revision_id TEXT PRIMARY KEY, assignment_id TEXT NOT NULL, sample_id TEXT NOT NULL, snapshot_json TEXT NOT NULL, created_at INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS annotations(assignment_id TEXT NOT NULL, revision_id TEXT NOT NULL, address_json TEXT NOT NULL, text TEXT NOT NULL, tags_json TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(assignment_id, revision_id, address_json)); CREATE TABLE IF NOT EXISTS patch_sets(id TEXT PRIMARY KEY, assignment_id TEXT NOT NULL, revision_id TEXT NOT NULL, sample_sha256 TEXT NOT NULL, slice TEXT, operations_json TEXT NOT NULL, created_at INTEGER NOT NULL);").context("migrate binary analysis SQLite")?;
-            Ok(())
+            connection.execute_batch("PRAGMA foreign_keys=ON; CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY, assignment_id TEXT NOT NULL, state TEXT NOT NULL, kind TEXT NOT NULL, error TEXT, revision_id TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS snapshots(revision_id TEXT NOT NULL, assignment_id TEXT NOT NULL, sample_id TEXT NOT NULL, snapshot_json TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(revision_id, assignment_id)); CREATE TABLE IF NOT EXISTS annotations(assignment_id TEXT NOT NULL, revision_id TEXT NOT NULL, address_json TEXT NOT NULL, text TEXT NOT NULL, tags_json TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(assignment_id, revision_id, address_json)); CREATE TABLE IF NOT EXISTS patch_sets(id TEXT PRIMARY KEY, assignment_id TEXT NOT NULL, revision_id TEXT NOT NULL, sample_sha256 TEXT NOT NULL, slice TEXT, operations_json TEXT NOT NULL, created_at INTEGER NOT NULL);").context("migrate binary analysis SQLite")?;
+            migrate_snapshots_pk(connection)
         })
     }
 
@@ -283,3 +283,17 @@ fn now() -> Result<i64> {
         .try_into()
         .context("system clock exceeds SQLite timestamp range")
 }
+
+fn migrate_snapshots_pk(connection: &Connection) -> Result<()> {
+    let pk_columns: i64 = connection
+        .query_row("SELECT COUNT(*) FROM pragma_table_info('snapshots') WHERE pk > 0", [], |row| row.get(0))
+        .context("inspect snapshots primary key")?;
+    if pk_columns == 1 {
+        connection.execute_batch("BEGIN IMMEDIATE; CREATE TABLE snapshots_v2(revision_id TEXT NOT NULL, assignment_id TEXT NOT NULL, sample_id TEXT NOT NULL, snapshot_json TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(revision_id, assignment_id)); INSERT INTO snapshots_v2(revision_id, assignment_id, sample_id, snapshot_json, created_at) SELECT revision_id, assignment_id, sample_id, snapshot_json, created_at FROM snapshots; DROP TABLE snapshots; ALTER TABLE snapshots_v2 RENAME TO snapshots; COMMIT;").context("migrate snapshots primary key")?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+#[path = "store_tests.rs"]
+mod tests;
