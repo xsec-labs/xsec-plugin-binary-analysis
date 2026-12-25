@@ -18,7 +18,7 @@ pub(super) async fn analysis_start(
     let sample: ManagedSample = host_typed(
         server,
         handle,
-        "xsec.binary-analysis.sample.get",
+        "host.fs.stat",
         json!({ "sampleId": input.sample_id }),
     )
     .await?;
@@ -172,7 +172,7 @@ async fn sample_for_revision(
     let sample = host_typed(
         server,
         handle,
-        "xsec.binary-analysis.sample.get",
+        "host.fs.stat",
         json!({ "sampleId": sample_id }),
     )
     .await?;

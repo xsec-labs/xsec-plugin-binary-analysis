@@ -9,15 +9,18 @@
     "com.xsec.desktop": {
       "schemaVersion": 3,
       "displayName": "二进制分析",
+      "displayNameI18n": { "en": "Binary Analysis", "zh-CN": "二进制分析" },
       "publisher": "XSEC",
       "icon": "binary",
-      "engines": { "xsec": ">=0.1.0", "pluginApi": "^1.5.0" },
+      "engines": { "xsec": ">=0.1.0", "pluginApi": "^2.0.0" },
       "entrypoints": {
-        "frontend": "./com.xsec.desktop/frontend/index.js",
-        "native": "builtin:com.xsec.binary-analysis"
+        "frontend": "./com.xsec.desktop/frontend/index.js"
       },
       "activationEvents": ["onWorkspaceTool:binary-analysis", "onAgentTool:binary_sample_import"],
       "permissions": {
+        "filesystem.workspace.read": { "reason": "读取受管工作区内的二进制样本信息" },
+        "filesystem.workspace.write": { "reason": "导入经 Host 授权的二进制样本到受管工作区" },
+        "workspace.project.write": { "reason": "向当前项目写入二进制分析证据" },
         "binary.sample.import": { "reason": "导入经 Host 授权的二进制样本" },
         "binary.analysis.read": { "reason": "读取受管样本的分析结果、注释与证据" },
         "debugger.read": { "reason": "读取受管本机调试会话快照" },
@@ -32,7 +35,7 @@
         "version": 2,
         "module": "single-esm",
         "methods": {
-          "xsec.binary.sample.import": { "capability": "binary.sample.import", "binding": "context", "mcpServer": "binary-analysis", "mcpTool": "binary_sample_import" },
+          "xsec.binary.sample.import": { "capability": "binary.sample.import", "binding": "context", "mcpServer": "binary-analysis", "mcpTool": "binary_sample_import", "timeoutClass": "interactiveDialog" },
           "xsec.binary.samples.list": { "capability": "binary.analysis.read", "binding": "context", "mcpServer": "binary-analysis", "mcpTool": "binary_samples_list" },
           "xsec.binary.analysis.start": { "capability": "binary.analysis.read", "binding": "context", "mcpServer": "binary-analysis", "mcpTool": "binary_analysis_start" },
           "xsec.binary.jobs.get": { "capability": "binary.analysis.read", "binding": "context", "mcpServer": "binary-analysis", "mcpTool": "binary_job_get" },
