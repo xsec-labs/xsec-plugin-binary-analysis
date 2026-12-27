@@ -475,7 +475,17 @@ class BinaryAnalysisView {
     this.list = el("div", undefined, "ba-list"); this.results = el("div");
     shell.append(header, this.status, this.list); target.replaceChildren(shell);
     console.info("binary.frontend.mounted");
-    await this.refreshSamples();
+    try {
+      await this.refreshSamples();
+    } catch (error) {
+      if (error instanceof ViewCancelled) throw error;
+      this.setStatus(String(error), true);
+      this.list.replaceChildren(
+        el("p", "未能读取受管样本，请检查上下文后重试。", "ba-empty"),
+        this.actionButton("重试读取样本", () => this.refreshSamples(), "ghost"),
+      );
+      console.error("binary.samples.load_failed", { message: String(error) });
+    }
   }
   dispose() {
     this.disposed = true; if (this.pollTimer) clearTimeout(this.pollTimer);

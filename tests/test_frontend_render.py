@@ -148,6 +148,14 @@ class FrontendRenderTests(unittest.TestCase):
         elif view == "advanced":
             self.assertIn("提交 Host 操作", report["buttons"])
 
+    def test_initial_samples_error_keeps_shell_and_allows_retry(self):
+        report = self.render("light", "samples-error")
+        self.assertIsNone(report["error"])
+        self.assertEqual(report["title"], "二进制分析")
+        self.assertIn("模拟样本列表读取失败", report["initialStatus"])
+        self.assertIn("重试读取样本", report["initialButtons"])
+        self.assertEqual(report["samples"], 1)
+
     def test_every_view_renders_with_light_and_dark_host_tokens(self):
         for theme in THEMES:
             for view in VIEWS:
