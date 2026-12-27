@@ -24,8 +24,15 @@ const functions = [
   { name: "main", address: { value: "0x401000" } },
   { name: "sub_401020", address: { value: "0x401020" } },
 ];
+let samplesFailOnce = view === "samples-error";
 const responses = {
-  "xsec.binary.samples.list": () => ({ items: [sample], nextCursor: null, truncated: false }),
+  "xsec.binary.samples.list": () => {
+    if (samplesFailOnce) {
+      samplesFailOnce = false;
+      throw new Error("模拟样本列表读取失败");
+    }
+    return { items: [sample], nextCursor: null, truncated: false };
+  },
   "xsec.binary.analysis.start": () => ({ jobId: "job-1" }),
   "xsec.binary.jobs.get": () => ({ state: "completed", revisionId: "rev-1" }),
   "xsec.binary.functions.list": () => ({
@@ -72,7 +79,12 @@ try {
   const controller = await activate(host);
   await controller.mount(root, {});
   await settle();
-  if (view !== "samples") await press("开始分析");
+  if (view === "samples-error") {
+    report.initialStatus = root.querySelector(".ba-status")?.textContent ?? null;
+    report.initialButtons = buttons().map((node) => node.textContent.trim());
+    await press("重试读取样本");
+  }
+  if (view !== "samples" && view !== "samples-error") await press("开始分析");
   if (view === "debug") await press("调试");
   if (view === "advanced") await press("证据 / 补丁 / 签名");
 
