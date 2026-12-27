@@ -2,6 +2,7 @@ use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -10,6 +11,7 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
 use crate::engine_env::set_engine_library_search_path;
+use crate::xrefs::parse_functions_and_xrefs;
 use crate::{
     resolve_static_address, AnalysisMode, AnalysisRevision, AnalysisSnapshot, BinaryAddress,
     Coverage, ManagedSample, Query, QueryResult, ReferenceDirection,
@@ -19,9 +21,15 @@ const ENGINE_VERSION: &str = "radare2-6.2.2+r2ghidra-6.2.2";
 const R2_TIMEOUT: Duration = Duration::from_secs(120);
 const POLL_INTERVAL: Duration = Duration::from_millis(25);
 const SUMMARY_SCRIPT: &str = "ij";
-const FUNCTIONS_SCRIPT: &str = "aaaa;aflj";
+const FUNCTIONS_AND_XREFS_SCRIPT: &str = "aaaa;aflj;axlj";
 const STRINGS_SCRIPT: &str = "izzj";
 const IMPORTS_SCRIPT: &str = "iij";
+
+#[derive(Clone, Copy, Default)]
+pub struct QueryOptions<'a> {
+    pub target_function_va: Option<u64>,
+    pub cancelled: Option<&'a AtomicBool>,
+}
 
 /// Locations are release-artifact-owned, canonicalized and never accepted from
 /// an MCP argument. The Factory validates this layout before publication.
@@ -68,15 +76,16 @@ impl EngineBundle {
 }
 
 pub fn full_analysis(sample: &ManagedSample, bundle: &EngineBundle) -> Result<AnalysisSnapshot> {
-    let summary = r2_json(bundle, sample, SUMMARY_SCRIPT)?;
-    let functions = r2_array(bundle, sample, FUNCTIONS_SCRIPT)?;
-    let strings = r2_array(bundle, sample, STRINGS_SCRIPT)?;
-    let imports = r2_array(bundle, sample, IMPORTS_SCRIPT)?;
+    let summary = r2_json(bundle, sample, SUMMARY_SCRIPT, None)?;
+    let stdout = run_r2(bundle, sample, FUNCTIONS_AND_XREFS_SCRIPT, None)?;
+    let (functions, xrefs) = parse_functions_and_xrefs(&stdout)?;
+    let strings = r2_array(bundle, sample, STRINGS_SCRIPT, None)?;
+    let imports = r2_array(bundle, sample, IMPORTS_SCRIPT, None)?;
     let revision = full_revision(sample, bundle)?;
     Ok(AnalysisSnapshot {
         revision,
         summary: normalize_json(sample, summary),
-        functions: json_array(functions)?
+        functions: functions
             .into_iter()
             .map(|item| normalize_json(sample, item))
             .collect(),
@@ -88,6 +97,7 @@ pub fn full_analysis(sample: &ManagedSample, bundle: &EngineBundle) -> Result<An
             .into_iter()
             .map(|item| normalize_json(sample, item))
             .collect(),
+        xrefs,
     })
 }
 
@@ -96,23 +106,41 @@ pub fn full_query(
     request: &Query,
     bundle: &EngineBundle,
 ) -> Result<QueryResult> {
+    full_query_with_options(sample, request, bundle, QueryOptions::default())
+}
+
+pub fn full_query_with_options(
+    sample: &ManagedSample,
+    request: &Query,
+    bundle: &EngineBundle,
+    options: QueryOptions<'_>,
+) -> Result<QueryResult> {
+    let cancel = options.cancelled;
     let item = match request {
         Query::Disassemble { address, count } => r2_array(
             bundle,
             sample,
             &disassemble_script(sample, address, *count)?,
+            cancel,
         )?,
-        Query::Cfg { address } => {
-            r2_array(bundle, sample, &address_script(sample, address, "agfj")?)?
-        }
+        Query::Cfg { address } => r2_array(
+            bundle,
+            sample,
+            &function_script(sample, address, options.target_function_va, "agfj")?,
+            cancel,
+        )?,
         Query::References { address, direction } => r2_array(
             bundle,
             sample,
             &references_script(sample, address, *direction)?,
+            cancel,
         )?,
-        Query::Decompile { address } => {
-            r2_json(bundle, sample, &address_script(sample, address, "pdgj")?)?
-        }
+        Query::Decompile { address } => r2_json(
+            bundle,
+            sample,
+            &function_script(sample, address, options.target_function_va, "pdgj")?,
+            cancel,
+        )?,
     };
     Ok(QueryResult {
         item: normalize_json(sample, item),
@@ -202,7 +230,7 @@ fn contains_ghidra_plugin(plugin_dir: &Path) -> Result<bool> {
     Ok(false)
 }
 
-fn full_coverage() -> Coverage {
+pub fn full_coverage() -> Coverage {
     Coverage {
         state: "complete".into(),
         indexed: true,
@@ -217,10 +245,18 @@ fn disassemble_script(
     count: Option<usize>,
 ) -> Result<String> {
     let count = count.unwrap_or(64).clamp(1, 512);
-    Ok(format!(
-        "aaaa;s {};pdj {count}",
-        parse_address(sample, address)?
-    ))
+    Ok(format!("s {};pdj {count}", parse_address(sample, address)?))
+}
+
+fn function_script(
+    sample: &ManagedSample,
+    address: &BinaryAddress,
+    target_function_va: Option<u64>,
+    command: &str,
+) -> Result<String> {
+    let va = resolve_static_address(sample, address)?;
+    let target = target_function_va.unwrap_or(va);
+    Ok(format!("s 0x{target:x};af;{command}"))
 }
 
 fn references_script(
@@ -228,22 +264,11 @@ fn references_script(
     address: &BinaryAddress,
     direction: ReferenceDirection,
 ) -> Result<String> {
-    let command = match direction {
-        ReferenceDirection::To => "axtj",
-        ReferenceDirection::From => "axfj",
-    };
-    address_script(sample, address, command)
-}
-
-fn address_script(
-    sample: &ManagedSample,
-    address: &BinaryAddress,
-    command: &str,
-) -> Result<String> {
-    Ok(format!(
-        "aaaa;s {};{command}",
-        parse_address(sample, address)?
-    ))
+    let va = parse_address(sample, address)?;
+    match direction {
+        ReferenceDirection::To => Ok(format!("aaaa;s {va};axtj")),
+        ReferenceDirection::From => Ok(format!("s {va};af;axfj")),
+    }
 }
 
 fn parse_address(sample: &ManagedSample, address: &BinaryAddress) -> Result<String> {
@@ -251,8 +276,13 @@ fn parse_address(sample: &ManagedSample, address: &BinaryAddress) -> Result<Stri
     Ok(format!("0x{value:x}"))
 }
 
-fn r2_array(bundle: &EngineBundle, sample: &ManagedSample, script: &str) -> Result<Value> {
-    let value = r2_json(bundle, sample, script)?;
+fn r2_array(
+    bundle: &EngineBundle,
+    sample: &ManagedSample,
+    script: &str,
+    cancelled: Option<&AtomicBool>,
+) -> Result<Value> {
+    let value = r2_json(bundle, sample, script, cancelled)?;
     if !value.is_array() {
         bail!("reviewed radare2 command returned a non-array result");
     }
@@ -266,13 +296,23 @@ fn json_array(value: Value) -> Result<Vec<Value>> {
         .context("reviewed radare2 returned a non-array result")
 }
 
-fn r2_json(bundle: &EngineBundle, sample: &ManagedSample, script: &str) -> Result<Value> {
-    let stdout = run_r2(bundle, sample, script)?;
+fn r2_json(
+    bundle: &EngineBundle,
+    sample: &ManagedSample,
+    script: &str,
+    cancelled: Option<&AtomicBool>,
+) -> Result<Value> {
+    let stdout = run_r2(bundle, sample, script, cancelled)?;
     serde_json::from_str(stdout.trim_matches('\0').trim())
         .context("parse structured radare2 result")
 }
 
-fn run_r2(bundle: &EngineBundle, sample: &ManagedSample, script: &str) -> Result<String> {
+fn run_r2(
+    bundle: &EngineBundle,
+    sample: &ManagedSample,
+    script: &str,
+    cancelled: Option<&AtomicBool>,
+) -> Result<String> {
     let mut command = Command::new(&bundle.r2);
     command
         .args(["-2", "-q0", "-c", script])
@@ -284,7 +324,7 @@ fn run_r2(bundle: &EngineBundle, sample: &ManagedSample, script: &str) -> Result
         .env("SLEIGHHOME", &bundle.sleigh_dir)
         .stdin(Stdio::null());
     set_engine_library_search_path(&mut command, &bundle.r2_prefix, &bundle.plugin_dir)?;
-    let output = run_with_timeout(&mut command, R2_TIMEOUT)?;
+    let output = run_with_timeout(&mut command, R2_TIMEOUT, cancelled)?;
     if !output.status.success() {
         bail!(
             "radare2 analysis failed: {}",
@@ -294,13 +334,18 @@ fn run_r2(bundle: &EngineBundle, sample: &ManagedSample, script: &str) -> Result
     String::from_utf8(output.stdout).context("radare2 emitted non-UTF-8 JSON")
 }
 
-/// Runs the child, collecting stdout and stderr, and kills it once `timeout` has passed.
+/// Runs the child, collecting stdout and stderr, and kills it once `timeout` has passed
+/// or `cancelled` is set.
 ///
 /// The pipes must be drained while the child runs. Reading them only after the child exits
 /// deadlocks any child whose output passes the pipe buffer (about 64 KiB): it blocks on the
 /// write and never exits, so the timeout fires whatever its value. This is how the full
 /// analysis of /bin/ls stalled.
-fn run_with_timeout(command: &mut Command, timeout: Duration) -> Result<std::process::Output> {
+fn run_with_timeout(
+    command: &mut Command,
+    timeout: Duration,
+    cancelled: Option<&AtomicBool>,
+) -> Result<std::process::Output> {
     let mut child = command
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -314,6 +359,11 @@ fn run_with_timeout(command: &mut Command, timeout: Duration) -> Result<std::pro
     let status = loop {
         if let Some(status) = child.try_wait()? {
             break status;
+        }
+        if cancelled.is_some_and(|flag| flag.load(Ordering::Acquire)) {
+            child.kill().context("terminate cancelled radare2")?;
+            let _ = child.wait();
+            bail!("radare2 analysis cancelled");
         }
         if started.elapsed() > timeout {
             child.kill().context("terminate timed-out radare2")?;
@@ -409,33 +459,82 @@ fn checked_child(root: &Path, relative: &str) -> Result<PathBuf> {
 
 #[cfg(all(test, unix))]
 mod pipe_tests {
+    use std::sync::Arc;
+
     use super::*;
+
+    fn test_sample() -> ManagedSample {
+        ManagedSample {
+            sample_id: "s1".into(),
+            sample_sha256: "a".repeat(64),
+            format: "macho".into(),
+            architecture: Some("x86_64".into()),
+            slice: None,
+            managed_path: PathBuf::from("/nonexistent"),
+        }
+    }
 
     #[test]
     fn output_larger_than_a_pipe_buffer_is_collected_while_the_child_runs() {
         let mut command = Command::new("sh");
         command.args(["-c", "head -c 3000000 /dev/zero"]);
-        let output = run_with_timeout(&mut command, Duration::from_secs(10)).unwrap();
+        let output = run_with_timeout(&mut command, Duration::from_secs(10), None).unwrap();
         assert!(output.status.success());
         assert_eq!(output.stdout.len(), 3_000_000);
     }
 
     #[test]
-    fn full_analysis_scans_whole_binary_strings_and_runs_aaaa_only_for_functions() {
+    fn full_analysis_scans_whole_binary_strings_and_runs_aaaa_once_for_functions_and_xrefs() {
         assert_eq!(SUMMARY_SCRIPT, "ij");
-        assert_eq!(FUNCTIONS_SCRIPT, "aaaa;aflj");
+        assert_eq!(FUNCTIONS_AND_XREFS_SCRIPT, "aaaa;aflj;axlj");
         assert_eq!(STRINGS_SCRIPT, "izzj");
         assert_eq!(IMPORTS_SCRIPT, "iij");
+    }
+
+    #[test]
+    fn address_query_scripts_avoid_whole_binary_aaaa() {
+        let sample = test_sample();
+        let addr = BinaryAddress::static_va(sample.sample_sha256.clone(), None, 0x100020);
+        let disasm = disassemble_script(&sample, &addr, Some(32)).unwrap();
+        assert_eq!(disasm, "s 0x100020;pdj 32");
+        let cfg = function_script(&sample, &addr, Some(0x100000), "agfj").unwrap();
+        assert_eq!(cfg, "s 0x100000;af;agfj");
+        let decompile = function_script(&sample, &addr, None, "pdgj").unwrap();
+        assert_eq!(decompile, "s 0x100020;af;pdgj");
+        let refs_from = references_script(&sample, &addr, ReferenceDirection::From).unwrap();
+        assert_eq!(refs_from, "s 0x100020;af;axfj");
     }
 
     #[test]
     fn a_child_that_runs_past_the_limit_is_killed_and_reported() {
         let mut command = Command::new("sh");
         command.args(["-c", "exec sleep 30"]);
-        let err = run_with_timeout(&mut command, Duration::from_secs(1)).unwrap_err();
+        let err = run_with_timeout(&mut command, Duration::from_secs(1), None).unwrap_err();
         assert!(
             err.to_string().contains("timed out after 1 seconds"),
             "{err}"
+        );
+    }
+
+    #[test]
+    fn a_cancelled_child_is_killed_promptly() {
+        let mut command = Command::new("sh");
+        command.args(["-c", "exec sleep 30"]);
+        let cancelled = Arc::new(AtomicBool::new(false));
+        let trigger = Arc::clone(&cancelled);
+        let handle = thread::spawn(move || {
+            thread::sleep(Duration::from_millis(100));
+            trigger.store(true, Ordering::Release);
+        });
+        let started = Instant::now();
+        let err =
+            run_with_timeout(&mut command, Duration::from_secs(30), Some(&cancelled)).unwrap_err();
+        handle.join().unwrap();
+        assert!(err.to_string().contains("cancelled"), "{err}");
+        assert!(
+            started.elapsed() < Duration::from_secs(5),
+            "cancellation took {:?}",
+            started.elapsed()
         );
     }
 }

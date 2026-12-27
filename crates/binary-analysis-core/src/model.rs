@@ -4,7 +4,7 @@ use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::BinaryAddress;
+use crate::{BinaryAddress, CrossReference};
 
 pub const DEFAULT_PAGE_SIZE: usize = 50;
 pub const MAX_PAGE_SIZE: usize = 200;
@@ -58,6 +58,8 @@ pub struct AnalysisSnapshot {
     pub functions: Vec<Value>,
     pub strings: Vec<Value>,
     pub imports: Vec<Value>,
+    #[serde(default, skip_serializing)]
+    pub xrefs: Vec<CrossReference>,
 }
 
 #[derive(Clone, Debug, Deserialize)]

@@ -9,10 +9,14 @@ use serde::Serialize;
 use serde_json::{json, Value};
 use uuid::Uuid;
 use xsec_binary_analysis_core::{
-    prepare_sample_for_analysis, AnalysisSnapshot, Coverage, ManagedSample, Page,
+    prepare_sample_for_analysis, AnalysisMode, AnalysisSnapshot, Coverage, ManagedSample, Page,
+    QueryResult, ReferenceDirection,
 };
 
 use crate::model::{Annotation, PatchDraft, PatchOp};
+
+#[path = "store_xrefs.rs"]
+mod xrefs;
 
 pub struct Store {
     connection: Mutex<Connection>,
@@ -89,9 +93,61 @@ impl Store {
     ) -> Result<()> {
         let snapshot_json =
             serde_json::to_string(snapshot).context("serialize analysis snapshot")?;
+        let timestamp = now()?;
         self.with_connection(|connection| {
-            connection.execute("INSERT INTO snapshots(revision_id, assignment_id, sample_id, snapshot_json, created_at) VALUES(?1, ?2, ?3, ?4, ?5) ON CONFLICT(revision_id, assignment_id) DO UPDATE SET sample_id=excluded.sample_id, snapshot_json=excluded.snapshot_json, created_at=excluded.created_at", params![snapshot.revision.id, assignment_id, sample_id, snapshot_json, now()?])?;
-            update_job(connection, job_id, assignment_id, "completed", None, Some(&snapshot.revision.id))
+            connection.execute_batch("BEGIN IMMEDIATE")?;
+            let result = (|| {
+                connection.execute(
+                    "INSERT INTO snapshots(revision_id, assignment_id, sample_id, snapshot_json, created_at) \
+                     VALUES(?1, ?2, ?3, ?4, ?5) \
+                     ON CONFLICT(revision_id, assignment_id) DO UPDATE SET \
+                     sample_id=excluded.sample_id, snapshot_json=excluded.snapshot_json, created_at=excluded.created_at",
+                    params![snapshot.revision.id, assignment_id, sample_id, snapshot_json, timestamp],
+                )?;
+                if snapshot.revision.mode == AnalysisMode::Full {
+                    xrefs::replace_xrefs(connection, &snapshot.revision.id, assignment_id, &snapshot.xrefs)?;
+                }
+                update_job(
+                    connection,
+                    job_id,
+                    assignment_id,
+                    "completed",
+                    None,
+                    Some(&snapshot.revision.id),
+                )
+            })();
+            match result {
+                Ok(()) => {
+                    connection.execute_batch("COMMIT")?;
+                    Ok(())
+                }
+                Err(error) => {
+                    let _ = connection.execute_batch("ROLLBACK");
+                    Err(error)
+                }
+            }
+        })
+    }
+
+    pub fn query_references(
+        &self,
+        revision_id: &str,
+        assignment_id: &str,
+        sample: &ManagedSample,
+        address_va: u64,
+        direction: ReferenceDirection,
+    ) -> Result<QueryResult> {
+        self.with_connection(|connection| {
+            xrefs::query_references(
+                connection,
+                xrefs::XrefQuery {
+                    revision_id,
+                    assignment_id,
+                    sample,
+                    address_va,
+                    direction,
+                },
+            )
         })
     }
 
@@ -164,7 +220,8 @@ impl Store {
     fn migrate(&self) -> Result<()> {
         self.with_connection(|connection| {
             connection.execute_batch("PRAGMA foreign_keys=ON; CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY, assignment_id TEXT NOT NULL, state TEXT NOT NULL, kind TEXT NOT NULL, error TEXT, revision_id TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS snapshots(revision_id TEXT NOT NULL, assignment_id TEXT NOT NULL, sample_id TEXT NOT NULL, snapshot_json TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(revision_id, assignment_id)); CREATE TABLE IF NOT EXISTS annotations(assignment_id TEXT NOT NULL, revision_id TEXT NOT NULL, address_json TEXT NOT NULL, text TEXT NOT NULL, tags_json TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(assignment_id, revision_id, address_json)); CREATE TABLE IF NOT EXISTS patch_sets(id TEXT PRIMARY KEY, assignment_id TEXT NOT NULL, revision_id TEXT NOT NULL, sample_sha256 TEXT NOT NULL, slice TEXT, operations_json TEXT NOT NULL, created_at INTEGER NOT NULL);").context("migrate binary analysis SQLite")?;
-            migrate_snapshots_pk(connection)
+            migrate_snapshots_pk(connection)?;
+            xrefs::migrate_xrefs(connection)
         })
     }
 
