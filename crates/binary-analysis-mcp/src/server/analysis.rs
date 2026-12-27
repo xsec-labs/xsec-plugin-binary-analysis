@@ -1,5 +1,11 @@
+use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
+
 use serde_json::{json, Value};
-use xsec_binary_analysis_core::{query, ManagedSample, Query};
+use xsec_binary_analysis_core::{
+    containing_function_va, query_with_options, resolve_static_address, AnalysisMode,
+    ManagedSample, Query, QueryOptions,
+};
 
 use super::host_rpc::{bounded_page, bounded_value, display_error, host_typed, host_value};
 use super::BinaryAnalysisServer;
@@ -71,6 +77,7 @@ pub(super) async fn disassemble(
     context: &HostContext,
     handle: &str,
     input: Disassemble,
+    cancelled: Arc<AtomicBool>,
 ) -> Result<Value, String> {
     run_query(
         server,
@@ -81,6 +88,7 @@ pub(super) async fn disassemble(
             address: input.address,
             count: input.count,
         },
+        cancelled,
     )
     .await
 }
@@ -90,6 +98,7 @@ pub(super) async fn cfg(
     context: &HostContext,
     handle: &str,
     input: AddressQuery,
+    cancelled: Arc<AtomicBool>,
 ) -> Result<Value, String> {
     run_query(
         server,
@@ -99,6 +108,7 @@ pub(super) async fn cfg(
         Query::Cfg {
             address: input.address,
         },
+        cancelled,
     )
     .await
 }
@@ -108,6 +118,7 @@ pub(super) async fn references(
     context: &HostContext,
     handle: &str,
     input: References,
+    cancelled: Arc<AtomicBool>,
 ) -> Result<Value, String> {
     run_query(
         server,
@@ -118,6 +129,7 @@ pub(super) async fn references(
             address: input.address,
             direction: input.direction,
         },
+        cancelled,
     )
     .await
 }
@@ -127,6 +139,7 @@ pub(super) async fn decompile(
     context: &HostContext,
     handle: &str,
     input: AddressQuery,
+    cancelled: Arc<AtomicBool>,
 ) -> Result<Value, String> {
     run_query(
         server,
@@ -136,6 +149,7 @@ pub(super) async fn decompile(
         Query::Decompile {
             address: input.address,
         },
+        cancelled,
     )
     .await
 }
@@ -146,18 +160,50 @@ async fn run_query(
     handle: &str,
     revision_id: &str,
     request: Query,
+    cancelled: Arc<AtomicBool>,
 ) -> Result<Value, String> {
     let stored = server
         .store
         .snapshot(revision_id, &context.assignment_id)
         .map_err(display_error)?;
     let sample = sample_for_revision(server, handle, &stored.sample_id).await?;
-    let result = query(
-        &sample,
-        &stored.snapshot.revision,
-        &request,
-        server.jobs.engine_bundle(),
-    )
+    if stored.snapshot.revision.mode == AnalysisMode::Full {
+        if let Query::References { address, direction } = &request {
+            let va = resolve_static_address(&sample, address).map_err(display_error)?;
+            let result = server
+                .store
+                .query_references(revision_id, &context.assignment_id, &sample, va, *direction)
+                .map_err(display_error)?;
+            return bounded_value(json!({
+                "item": result.item,
+                "coverage": result.coverage,
+                "truncated": result.truncated
+            }));
+        }
+    }
+    let target_function_va = match &request {
+        Query::Cfg { address } | Query::Decompile { address } => {
+            let va = resolve_static_address(&sample, address).map_err(display_error)?;
+            containing_function_va(&stored.snapshot.functions, va)
+        }
+        _ => None,
+    };
+    let revision = stored.snapshot.revision;
+    let bundle = server.jobs.engine_bundle().cloned();
+    let result = tokio::task::spawn_blocking(move || {
+        query_with_options(
+            &sample,
+            &revision,
+            &request,
+            bundle.as_ref(),
+            QueryOptions {
+                target_function_va,
+                cancelled: Some(&cancelled),
+            },
+        )
+    })
+    .await
+    .map_err(|error| format!("binary analysis query worker failed: {error}"))?
     .map_err(display_error)?;
     bounded_value(
         json!({ "item": result.item, "coverage": result.coverage, "truncated": result.truncated }),

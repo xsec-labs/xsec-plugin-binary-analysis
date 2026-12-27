@@ -31,6 +31,7 @@ pub fn fast_analysis(sample: &ManagedSample) -> Result<AnalysisSnapshot> {
             .map(|item| string_value(sample, item))
             .collect(),
         imports: imports.iter().map(import_value).collect(),
+        xrefs: Vec::new(),
     })
 }
 

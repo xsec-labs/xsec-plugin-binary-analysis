@@ -3,6 +3,7 @@ mod debug;
 mod host_rpc;
 mod patch;
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use rmcp::handler::server::ServerHandler;
@@ -34,18 +35,36 @@ impl BinaryAnalysisServer {
     async fn execute(
         &self,
         request: CallToolRequestParams,
-        context: &RequestContext<RoleServer>,
+        request_context: &RequestContext<RoleServer>,
     ) -> Result<Value, String> {
         let name = request.name.to_string();
         let arguments = Value::Object(request.arguments.unwrap_or_default());
-        let handle = host_rpc::context_handle(context)
+        let handle = host_rpc::context_handle(request_context)
             .ok_or_else(|| "binary analysis requires an opaque context handle".to_string())?;
         let context = self
             .host
             .context(Some(handle), &name)
             .await
             .map_err(host_rpc::display_error)?;
-        dispatch(self, &context, handle, &name, arguments).await
+        let ct = request_context.ct.clone();
+        let cancelled = Arc::new(AtomicBool::new(ct.is_cancelled()));
+        let _drop_guard = CancelOnDrop(Arc::clone(&cancelled));
+        let watcher_flag = Arc::clone(&cancelled);
+        let watcher = tokio::spawn(async move {
+            ct.cancelled().await;
+            watcher_flag.store(true, Ordering::Release);
+        });
+        let outcome = dispatch(self, &context, handle, &name, arguments, cancelled).await;
+        watcher.abort();
+        outcome
+    }
+}
+
+struct CancelOnDrop(Arc<AtomicBool>);
+
+impl Drop for CancelOnDrop {
+    fn drop(&mut self) {
+        self.0.store(true, Ordering::Release);
     }
 }
 
@@ -86,6 +105,7 @@ async fn dispatch(
     handle: &str,
     name: &str,
     arguments: Value,
+    cancelled: Arc<AtomicBool>,
 ) -> Result<Value, String> {
     match name {
         "binary_sample_import" => host_rpc::host_value(server, handle, name, arguments).await,
@@ -105,14 +125,44 @@ async fn dispatch(
             analysis::page(server, context, host_rpc::parse(arguments)?, "imports")
         }
         "binary_disassemble" => {
-            analysis::disassemble(server, context, handle, host_rpc::parse(arguments)?).await
+            analysis::disassemble(
+                server,
+                context,
+                handle,
+                host_rpc::parse(arguments)?,
+                cancelled,
+            )
+            .await
         }
-        "binary_cfg" => analysis::cfg(server, context, handle, host_rpc::parse(arguments)?).await,
+        "binary_cfg" => {
+            analysis::cfg(
+                server,
+                context,
+                handle,
+                host_rpc::parse(arguments)?,
+                cancelled,
+            )
+            .await
+        }
         "binary_references_list" => {
-            analysis::references(server, context, handle, host_rpc::parse(arguments)?).await
+            analysis::references(
+                server,
+                context,
+                handle,
+                host_rpc::parse(arguments)?,
+                cancelled,
+            )
+            .await
         }
         "binary_decompile" => {
-            analysis::decompile(server, context, handle, host_rpc::parse(arguments)?).await
+            analysis::decompile(
+                server,
+                context,
+                handle,
+                host_rpc::parse(arguments)?,
+                cancelled,
+            )
+            .await
         }
         "binary_annotation_upsert" => {
             analysis::annotation(server, context, host_rpc::parse(arguments)?)
