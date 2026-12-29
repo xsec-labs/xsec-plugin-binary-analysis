@@ -16,10 +16,10 @@
         "zh-CN": "逆向工作台"
       },
       "publisher": "XSEC",
-      "icon": "binary",
+      "icon": "./assets/icon.png",
       "engines": {
         "xsec": ">=0.1.0",
-        "pluginApi": "^2.3.0"
+        "pluginApi": "^2.4.0"
       },
       "entrypoints": {
         "frontend": "./com.xsec.desktop/frontend/index.js"
@@ -54,7 +54,7 @@
         "workspaceTools": {
           "binary-analysis": {
             "title": "逆向工作台",
-            "icon": "binary",
+            "icon": "./assets/icon.png",
             "scope": "assignment",
             "launchable": true,
             "policy": "singleton",
@@ -76,7 +76,7 @@
             "title": "逆向工作台",
             "group": "plugins",
             "page": "settings",
-            "icon": "binary",
+            "icon": "./assets/icon.png",
             "order": 160
           }
         },

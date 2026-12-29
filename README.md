@@ -26,7 +26,7 @@ is done by the user in the panel and is not an Agent tool.
 
 ## Requirements
 
-- XSEC Desktop with Plugin API `^2.3.0`.
+- XSEC Desktop with Plugin API `^2.4.0`.
 - Node.js `^22.23.4 || ^24.22.1 || >=26.12.1`; the panel can download a portable copy.
 - Decompiling PE/ELF/Mach-O needs Ghidra, IDA or Hopper on the machine; REA does not bundle one.
 

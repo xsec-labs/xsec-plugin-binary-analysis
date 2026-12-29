@@ -8,7 +8,7 @@ const json = async (name) => JSON.parse(await readFile(resolve(ROOT, name), "utf
 
 test("the Agent gets analysis tools only, and the panel cannot write to the conversation", async () => {
   const desktop = (await json("plugin.json")).extensions["com.xsec.desktop"];
-  assert.equal(desktop.engines.pluginApi, "^2.3.0");
+  assert.equal(desktop.engines.pluginApi, "^2.4.0");
   assert.equal(desktop.entrypoints.native, undefined);
 
   const agentTools = Object.values(desktop.contributes.agentTools).map((tool) => tool.mcpTool);
