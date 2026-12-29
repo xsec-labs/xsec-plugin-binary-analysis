@@ -64,7 +64,9 @@ h1, h2, h3, p, dl, dd, ol { margin: 0; padding: 0; }
 .rw-muted { color: var(--muted); font-size: 12px; }
 .rw-text { font-size: 13px; line-height: 1.6; }
 .rw-error { color: var(--danger); font-size: 12px; overflow-wrap: anywhere; }
-.rw-gap { color: var(--warning); font-size: 12px; }
+.rw-gaps summary { min-height: 24px; color: var(--warning); font-size: 12px; cursor: pointer; }
+.rw-gaps summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rw-gap { margin-top: 6px; color: var(--muted); font-size: 12px; }
 .rw-loading { padding: 16px; color: var(--muted); }
 
 .rw-btn { min-height: 32px; padding: 0 12px; border: 1px solid var(--hairline); border-radius: var(--r-control); background: var(--surface); color: var(--text); font-size: 13px; white-space: nowrap; }
@@ -124,6 +126,8 @@ h1, h2, h3, p, dl, dd, ol { margin: 0; padding: 0; }
 .rw-progress { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
 .rw-progress li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 8px; overflow-wrap: anywhere; }
 .rw-progress li span:first-child { color: var(--muted); font-variant-numeric: tabular-nums; }
+.rw-more { display: block; min-height: 24px; margin-bottom: 4px; padding: 0; text-align: left; border: 0; background: transparent; color: var(--primary); font-size: 12px; cursor: pointer; }
+.rw-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .rw-rows { border-top: 1px solid var(--hairline); font-size: 12px; }
 .rw-rows div { display: grid; grid-template-columns: minmax(96px, max-content) minmax(0, 1fr); gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--hairline); }
 .rw-rows dt { color: var(--muted); overflow-wrap: anywhere; }

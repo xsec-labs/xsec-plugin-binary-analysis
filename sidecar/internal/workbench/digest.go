@@ -49,7 +49,7 @@ func parseEnvelope(raw []byte) envelope {
 }
 
 // digest reduces a result to what the panel shows. It only repeats what the result says.
-func digest(env envelope) *journal.Digest {
+func digest(tool string, env envelope) *journal.Digest {
 	out := &journal.Digest{}
 	var headline string
 	if json.Unmarshal(env.Summary, &headline) == nil {
@@ -59,20 +59,8 @@ func digest(env envelope) *journal.Digest {
 	if summary, ok := body["summary"].(map[string]any); ok {
 		body = summary
 	}
-	keys := make([]string, 0, len(body))
-	for key := range body {
-		if !identifierKey(key) {
-			keys = append(keys, key)
-		}
-	}
-	sort.Strings(keys)
-	for _, key := range keys {
-		if len(out.Rows) == maxRows {
-			break
-		}
-		if value, ok := rowValue(body[key]); ok {
-			out.Rows = append(out.Rows, journal.Row{Key: key, Value: value})
-		}
+	if out.Rows = knownRows(tool, body); out.Rows == nil {
+		out.Rows = genericRows(body)
 	}
 	gaps := append(append([]any{}, env.Unknowns...), env.Limitations...)
 	if more, ok := body["limitations"].([]any); ok {
@@ -93,6 +81,91 @@ func digest(env envelope) *journal.Digest {
 		}
 	}
 	return out
+}
+
+// genericRows lists the plain top-level fields of a result the panel has no layout for.
+func genericRows(body map[string]any) []journal.Row {
+	keys := make([]string, 0, len(body))
+	for key := range body {
+		if !identifierKey(key) {
+			keys = append(keys, key)
+		}
+	}
+	sort.Strings(keys)
+	var rows []journal.Row
+	for _, key := range keys {
+		if len(rows) == maxRows {
+			break
+		}
+		if value, ok := rowValue(body[key]); ok {
+			rows = append(rows, journal.Row{Key: key, Value: value})
+		}
+	}
+	return rows
+}
+
+// knownRows picks the counts a person can read out of REA's nested summaries. It returns nil for a
+// tool or a shape it does not know.
+func knownRows(tool string, body map[string]any) []journal.Row {
+	var rows []journal.Row
+	// count adds a row when the field is there; always shows zero too.
+	count := func(label string, always bool, path ...string) {
+		if n, ok := number(body, path...); ok && (always || n > 0) {
+			rows = append(rows, journal.Row{Key: label, Value: fmt.Sprint(n)})
+		}
+	}
+	switch tool {
+	case "analyze_javascript_application":
+		parsed, ok := number(body, "statistics", "parsed_javascript_files")
+		if !ok {
+			return nil
+		}
+		value := fmt.Sprint(parsed)
+		if relevant, ok := number(body, "statistics", "relevant_files"); ok {
+			value = fmt.Sprintf("%d / %d", parsed, relevant)
+		}
+		rows = append(rows, journal.Row{Key: "解析的 JS 文件", Value: value})
+		count("解析失败的文件", false, "statistics", "parse_failures")
+		count("跳过的文件", false, "statistics", "skipped_javascript_files")
+		count("发现的线索", true, "statistics", "findings")
+		count("浏览器窗口", false, "electron", "browser_windows")
+		count("进程间通道", false, "electron", "ipc", "literal_channels")
+		count("主进程处理函数", false, "electron", "ipc", "main_handlers")
+		count("预加载脚本", false, "electron", "preload_entrypoints")
+		count("原生模块绑定", false, "electron", "native_addon_bindings")
+	case "inspect_artifact":
+		subject, _ := body["subject"].(map[string]any)
+		format, ok := subject["root_format"].(string)
+		if !ok {
+			return nil
+		}
+		rows = append(rows, journal.Row{Key: "类型", Value: formatName(format)})
+		observations, _ := body["observations"].([]any)
+		for _, observation := range observations {
+			fields, _ := observation.(map[string]any)
+			// The manifest counts the root itself as a node.
+			if n, ok := number(fields, "value", "node_count"); ok && n > 1 {
+				rows = append(rows, journal.Row{Key: "包含的条目", Value: fmt.Sprint(n - 1)})
+				break
+			}
+		}
+	}
+	return rows
+}
+
+func number(body map[string]any, path ...string) (int, bool) {
+	for _, key := range path[:len(path)-1] {
+		body, _ = body[key].(map[string]any)
+	}
+	n, ok := body[path[len(path)-1]].(float64)
+	return int(n), ok
+}
+
+func formatName(format string) string {
+	if format == "directory" {
+		return "目录"
+	}
+	return clip(format)
 }
 
 // identifierKey reports fields that are machine identifiers or repeat the gaps shown separately.

@@ -1,6 +1,7 @@
 import type { ComponentChildren } from "preact";
+import { useState } from "preact/hooks";
 import type { Step, StepStatus } from "../types";
-import { argumentRows, clock, duration, isRunning, stepTime } from "./format";
+import { argumentRows, clock, duration, isRunning, progressText, stepTime } from "./format";
 import { StatusIcon } from "./icons";
 
 export function StepDetail({ step }: { step: Step }) {
@@ -30,14 +31,7 @@ export function StepDetail({ step }: { step: Step }) {
 
         <Hop status={step.status} title="REA 执行" aside={stepTime(step)}>
           {step.progress?.length ? (
-            <ol class="rw-progress">
-              {step.progress.map((entry, i) => (
-                <li key={i}>
-                  <span>{duration(entry.atMs)}</span>
-                  <span>{entry.message}</span>
-                </li>
-              ))}
-            </ol>
+            <ProgressList key={step.id} entries={step.progress} />
           ) : running ? (
             <p class="rw-muted">{step.status === "queued" ? "等 REA 空出来。" : "REA 正在处理。"}</p>
           ) : null}
@@ -59,6 +53,32 @@ export function StepDetail({ step }: { step: Step }) {
   );
 }
 
+/** How many progress lines show before the older ones fold away. */
+const SHOWN = 6;
+
+/** The newest lines stay visible while REA works; older ones open on demand. */
+function ProgressList({ entries }: { entries: NonNullable<Step["progress"]> }) {
+  const [all, setAll] = useState(false);
+  const hidden = all ? 0 : Math.max(entries.length - SHOWN, 0);
+  return (
+    <>
+      {hidden ? (
+        <button type="button" class="rw-more" onClick={() => setAll(true)}>
+          显示前面的 {hidden} 条
+        </button>
+      ) : null}
+      <ol class="rw-progress">
+        {entries.slice(hidden).map((entry, i) => (
+          <li key={hidden + i}>
+            <span>{duration(entry.atMs)}</span>
+            <span>{progressText(entry.message)}</span>
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
+
 function Result({ step }: { step: Step }) {
   const digest = step.digest;
   const empty = !digest?.headline && !digest?.rows?.length;
@@ -76,11 +96,16 @@ function Result({ step }: { step: Step }) {
         </dl>
       ) : null}
       {empty ? <p class="rw-muted">结果共 {Math.ceil((step.resultBytes ?? 0) / 1024)} KB。</p> : null}
-      {digest?.gaps?.map((gap) => (
-        <p key={gap} class="rw-gap">
-          {gap}
-        </p>
-      ))}
+      {digest?.gaps?.length ? (
+        <details class="rw-gaps">
+          <summary>REA 提示的分析局限</summary>
+          {digest.gaps.map((gap) => (
+            <p key={gap} class="rw-gap">
+              {gap}
+            </p>
+          ))}
+        </details>
+      ) : null}
     </>
   );
 }

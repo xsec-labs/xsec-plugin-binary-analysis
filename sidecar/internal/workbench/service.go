@@ -195,7 +195,7 @@ func (s *Service) record(scope journal.Scope, step *journal.Step, result *mcp.Ca
 	}
 	env := parseEnvelope(raw)
 	step.ResultSize, step.EvidenceID = len(raw), env.EvidenceID
-	step.Status, step.Digest = journal.StatusDone, digest(env)
+	step.Status, step.Digest = journal.StatusDone, digest(step.Tool, env)
 	if result.IsError {
 		step.Status, step.Digest = journal.StatusFailed, nil
 		if env.Error != nil {

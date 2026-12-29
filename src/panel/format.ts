@@ -38,3 +38,8 @@ export function argumentRows(args: Record<string, unknown>): Array<[string, stri
     return [key, text.length > 240 ? `${text.slice(0, 240)}…` : text];
   });
 }
+
+/** REA prefixes each progress message with its internal phase name. */
+export function progressText(message: string): string {
+  return message.replace(/^[a-z0-9_]+: /, "");
+}
