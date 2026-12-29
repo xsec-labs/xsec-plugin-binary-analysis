@@ -1,0 +1,96 @@
+name: Ghidra natives
+
+# The official Ghidra archive has no macOS decompiler. It is built here once per Ghidra version and
+# kept as a prerelease asset, which the plugin downloads by the SHA-256 in release.json.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/ghidra-natives.yml
+      - .github/ghidra-natives/**
+      - sidecar/internal/ghidra/release.json
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mac-arm64:
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      RELEASE_JSON: sidecar/internal/ghidra/release.json
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Download the pinned Ghidra, JDK and Gradle
+        run: |
+          set -euo pipefail
+          fetch() {
+            curl -fsSL --retry 3 -o "$RUNNER_TEMP/$2" "$(jq -r "$1.url" "$RELEASE_JSON")"
+            echo "$(jq -r "$1.sha256" "$RELEASE_JSON")  $RUNNER_TEMP/$2" | shasum -a 256 -c -
+          }
+          fetch .ghidra ghidra.zip
+          fetch '.jdk.targets["darwin/arm64"]' jdk.tar.gz
+          fetch .gradle gradle.zip
+          mkdir "$RUNNER_TEMP/ghidra" "$RUNNER_TEMP/jdk" "$RUNNER_TEMP/gradle"
+          unzip -q "$RUNNER_TEMP/ghidra.zip" -d "$RUNNER_TEMP/ghidra"
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP/gradle"
+          tar -xzf "$RUNNER_TEMP/jdk.tar.gz" -C "$RUNNER_TEMP/jdk"
+          echo "GHIDRA=$(echo "$RUNNER_TEMP"/ghidra/*)" >> "$GITHUB_ENV"
+          echo "GRADLE=$(echo "$RUNNER_TEMP"/gradle/*/bin/gradle)" >> "$GITHUB_ENV"
+          echo "JAVA_HOME=$(echo "$RUNNER_TEMP"/jdk/*/Contents/Home)" >> "$GITHUB_ENV"
+      - name: Build the native components
+        run: |
+          cd "$GHIDRA/support/gradle"
+          "$GRADLE" --no-daemon --console=plain buildNatives
+      - name: Decompile a function with them
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/smoke"
+          clang -O1 -o "$RUNNER_TEMP/smoke/smoke" .github/ghidra-natives/smoke.c
+          PATH="$JAVA_HOME/bin:$PATH" "$GHIDRA/support/analyzeHeadless" "$RUNNER_TEMP/smoke" project \
+            -import "$RUNNER_TEMP/smoke/smoke" -scriptPath "$PWD/.github/ghidra-natives" \
+            -postScript DecompileSmoke.java -deleteProject 2>&1 | tee "$RUNNER_TEMP/smoke/log"
+          # analyzeHeadless exits 0 even when a script fails, so the decompiled text is what counts.
+          grep -A8 XSEC-DECOMPILED "$RUNNER_TEMP/smoke/log" | grep -q '0x539'
+      - name: Package
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/natives"
+          mkdir -p "$out/GPL/DemanglerGnu" "$out/licenses"
+          cd "$GHIDRA"
+          for dir in Ghidra/Features/*/build/os/mac_arm_64 GPL/*/build/os/mac_arm_64; do
+            mkdir -p "$out/$dir"
+            cp -p "$dir"/* "$out/$dir/"
+          done
+          test -x "$out/Ghidra/Features/Decompiler/build/os/mac_arm_64/decompile"
+          # The demanglers are GPL: their source and licence travel with the binaries.
+          cp -R GPL/DemanglerGnu/src GPL/DemanglerGnu/LICENSE.txt "$out/GPL/DemanglerGnu/"
+          cp -R GPL/licenses "$out/GPL/"
+          cp LICENSE licenses/Apache_License_2.0.txt "$out/licenses/"
+          version="$(jq -r .ghidra.version "$OLDPWD/$RELEASE_JSON")"
+          asset="ghidra-$version-mac_arm_64-natives.zip"
+          (cd "$RUNNER_TEMP" && zip -qrX "$asset" natives)
+          (cd "$RUNNER_TEMP" && shasum -a 256 "$asset" && stat -f '%z bytes' "$asset")
+          echo "ASSET=$RUNNER_TEMP/$asset" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ghidra-natives-mac-arm64
+          path: ${{ env.ASSET }}
+      - name: Publish once
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          tag="$(jq -r .natives.tag "$RELEASE_JSON")"
+          # The pinned SHA-256 names one file, so a published asset is never replaced.
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "$tag is already published"
+            exit 0
+          fi
+          # A prerelease is never "latest", which is what the plugin market reads.
+          gh release create "$tag" "$ASSET" --prerelease --latest=false --target "$SOURCE_SHA" \
+            --title "$tag" \
+            --notes "Ghidra native components for macOS on Apple silicon, built from the official release by its buildNatives task. Not a plugin release. The demangler sources and licences are inside the archive."
