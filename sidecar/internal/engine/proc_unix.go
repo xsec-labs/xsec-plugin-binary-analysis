@@ -1,6 +1,6 @@
 //go:build !windows
 
-package reaclient
+package engine
 
 import (
 	"os/exec"

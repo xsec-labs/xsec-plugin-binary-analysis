@@ -2,31 +2,37 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "com.xsec.binary-analysis",
   "version": "1.0.0",
-  "description": "XSEC Reverse Workbench — decoupled full-stack reverse-engineering launchpad powered by managed morluto/rea (rea-agents)",
-  "author": { "name": "XSEC" },
+  "description": "XSEC Reverse Workbench: the Agent runs REA (rea-agents) static analysis through it, and the panel shows each step",
+  "author": {
+    "name": "XSEC"
+  },
   "license": "MIT",
   "extensions": {
     "com.xsec.desktop": {
       "schemaVersion": 3,
       "displayName": "逆向工作台",
-      "displayNameI18n": { "en": "Reverse Workbench", "zh-CN": "逆向工作台" },
+      "displayNameI18n": {
+        "en": "Reverse Workbench",
+        "zh-CN": "逆向工作台"
+      },
       "publisher": "XSEC",
       "icon": "binary",
-      "engines": { "xsec": ">=0.1.0", "pluginApi": "^2.0.0" },
+      "engines": {
+        "xsec": ">=0.1.0",
+        "pluginApi": "^2.3.0"
+      },
       "entrypoints": {
         "frontend": "./com.xsec.desktop/frontend/index.js"
       },
       "activationEvents": [
         "onWorkspaceTool:binary-analysis",
         "onSettingsPage:settings",
-        "onAgentTool:rea-target-triage"
+        "onAgentTool:rea-run"
       ],
       "permissions": {
-        "binary.analysis.read": { "reason": "读取逆向环境诊断、目标初筛与结构化 Evidence 证据" },
-        "pluginData.read": { "reason": "读取逆向工作台运行时配置与托管 REA 版本状态" },
-        "pluginData.write": { "reason": "在 PLUGIN_DATA 中管理 REA 版本与按需便携 Node 运行时" },
-        "workspace.composer.write": { "reason": "将全栈逆向指令一键填入当前 Agent 会话输入框" },
-        "workspace.panel.maximize": { "reason": "支持在工作区专注全屏浏览逆向证据与代码视图" },
+        "binary.analysis.read": { "reason": "对指定目标做静态分析并读取本会话的分析记录" },
+        "pluginData.read": { "reason": "读取工作台配置与托管的 REA 版本状态" },
+        "pluginData.write": { "reason": "在插件目录中保存分析记录、管理 REA 版本与便携 Node 运行时" },
         "mcp.servers.register": { "reason": "注册受监督的 REA Bridge MCP 服务" },
         "native.execute": { "reason": "运行受 Factory 构建验证的 REA Bridge Go Sidecar" }
       },
@@ -36,15 +42,12 @@
         "methods": {
           "host.config.get": { "capability": "pluginData.read", "binding": "plugin", "timeoutClass": "short" },
           "host.config.set": { "capability": "pluginData.write", "binding": "plugin", "timeoutClass": "short" },
-          "host.workspace.composer.insert": { "capability": "workspace.composer.write", "binding": "session", "timeoutClass": "short" },
-          "host.workspace.panel.maximize": { "capability": "workspace.panel.maximize", "binding": "session", "timeoutClass": "short" },
+          "xsec.rea.workbench.state": { "capability": "binary.analysis.read", "binding": "context", "mcpServer": "binary-analysis", "mcpTool": "rea_workbench_state" },
+          "xsec.rea.step.cancel": { "capability": "binary.analysis.read", "binding": "context", "mcpServer": "binary-analysis", "mcpTool": "rea_cancel" },
           "xsec.rea.runtime.status": { "capability": "pluginData.read", "binding": "context", "mcpServer": "binary-analysis", "mcpTool": "rea_runtime_status" },
-          "xsec.rea.runtime.manage": { "capability": "pluginData.write", "binding": "context", "mcpServer": "binary-analysis", "mcpTool": "rea_runtime_manage", "timeoutClass": "longRunning" },
+          "xsec.rea.runtime.manage": { "capability": "pluginData.write", "binding": "context", "mcpServer": "binary-analysis", "mcpTool": "rea_runtime_manage" },
           "xsec.rea.config.sync": { "capability": "pluginData.write", "binding": "context", "mcpServer": "binary-analysis", "mcpTool": "rea_config_sync" },
-          "xsec.rea.doctor": { "capability": "binary.analysis.read", "binding": "context", "mcpServer": "binary-analysis", "mcpTool": "rea_doctor", "timeoutClass": "longRunning" },
-          "xsec.rea.session.overview": { "capability": "binary.analysis.read", "binding": "context", "mcpServer": "binary-analysis", "mcpTool": "rea_session_overview" },
-          "xsec.rea.evidence.view": { "capability": "binary.analysis.read", "binding": "context", "mcpServer": "binary-analysis", "mcpTool": "rea_evidence_view" },
-          "xsec.rea.catalog.list": { "capability": "binary.analysis.read", "binding": "context", "mcpServer": "binary-analysis", "mcpTool": "rea_catalog_list" }
+          "xsec.rea.doctor": { "capability": "binary.analysis.read", "binding": "context", "mcpServer": "binary-analysis", "mcpTool": "rea_doctor", "timeoutClass": "longRunning" }
         }
       },
       "contributes": {
@@ -59,7 +62,13 @@
             "retain": "active",
             "preferredSideWidth": 680,
             "preferredBottomHeight": 460,
-            "surfaces": ["interactive-dock", "batch-observe"]
+            "surfaces": [
+              "interactive-dock",
+              "batch-observe"
+            ],
+            "subscriptions": [
+              "resource.updated"
+            ]
           }
         },
         "settingsPages": {
@@ -72,16 +81,12 @@
           }
         },
         "agentTools": {
-          "rea-runtime-status": { "mcpServer": "binary-analysis", "mcpTool": "rea_runtime_status", "workspaceToolId": "binary-analysis", "permission": "pluginData.read", "roles": ["parent", "sub"] },
-          "rea-runtime-manage": { "mcpServer": "binary-analysis", "mcpTool": "rea_runtime_manage", "workspaceToolId": "binary-analysis", "permission": "pluginData.write" },
-          "rea-config-sync": { "mcpServer": "binary-analysis", "mcpTool": "rea_config_sync", "workspaceToolId": "binary-analysis", "permission": "pluginData.write" },
-          "rea-doctor": { "mcpServer": "binary-analysis", "mcpTool": "rea_doctor", "workspaceToolId": "binary-analysis", "permission": "binary.analysis.read", "roles": ["parent", "sub"] },
-          "rea-target-triage": { "mcpServer": "binary-analysis", "mcpTool": "rea_target_triage", "workspaceToolId": "binary-analysis", "permission": "binary.analysis.read", "roles": ["parent", "sub"] },
-          "rea-session-overview": { "mcpServer": "binary-analysis", "mcpTool": "rea_session_overview", "workspaceToolId": "binary-analysis", "permission": "binary.analysis.read", "roles": ["parent", "sub"] },
-          "rea-evidence-view": { "mcpServer": "binary-analysis", "mcpTool": "rea_evidence_view", "workspaceToolId": "binary-analysis", "permission": "binary.analysis.read", "roles": ["parent", "sub"] },
-          "rea-compare-targets": { "mcpServer": "binary-analysis", "mcpTool": "rea_compare_targets", "workspaceToolId": "binary-analysis", "permission": "binary.analysis.read", "roles": ["parent", "sub"] },
-          "rea-catalog-list": { "mcpServer": "binary-analysis", "mcpTool": "rea_catalog_list", "workspaceToolId": "binary-analysis", "permission": "binary.analysis.read", "roles": ["parent", "sub"] },
-          "rea-tool-call": { "mcpServer": "binary-analysis", "mcpTool": "rea_tool_call", "workspaceToolId": "binary-analysis", "permission": "binary.analysis.read", "roles": ["parent", "sub"] }
+          "rea-run": { "mcpServer": "binary-analysis", "mcpTool": "rea_run", "workspaceToolId": "binary-analysis", "permission": "binary.analysis.read", "roles": ["parent", "sub"] },
+          "rea-wait": { "mcpServer": "binary-analysis", "mcpTool": "rea_wait", "workspaceToolId": "binary-analysis", "permission": "binary.analysis.read", "roles": ["parent", "sub"] },
+          "rea-result": { "mcpServer": "binary-analysis", "mcpTool": "rea_result", "workspaceToolId": "binary-analysis", "permission": "binary.analysis.read", "roles": ["parent", "sub"] },
+          "rea-catalog": { "mcpServer": "binary-analysis", "mcpTool": "rea_catalog", "workspaceToolId": "binary-analysis", "permission": "binary.analysis.read", "roles": ["parent", "sub"] },
+          "rea-cancel": { "mcpServer": "binary-analysis", "mcpTool": "rea_cancel", "workspaceToolId": "binary-analysis", "permission": "binary.analysis.read", "roles": ["parent", "sub"] },
+          "rea-conclude": { "mcpServer": "binary-analysis", "mcpTool": "rea_conclude", "workspaceToolId": "binary-analysis", "permission": "binary.analysis.read", "roles": ["parent", "sub"] }
         }
       }
     }

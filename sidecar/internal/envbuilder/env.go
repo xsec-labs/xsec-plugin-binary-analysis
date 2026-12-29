@@ -102,6 +102,8 @@ func propagateProxyEnv(values map[string]string) {
 		"HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
 		"http_proxy", "https_proxy", "all_proxy", "no_proxy",
 		"NODE_USE_ENV_PROXY", "XSEC_SOCKS5_PROXY",
+		// Behind a TLS inspecting proxy npm needs the company certificate.
+		"NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "SSL_CERT_DIR",
 	}
 	for _, name := range names {
 		if v := os.Getenv(name); v != "" {

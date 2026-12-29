@@ -17,7 +17,7 @@ const RUNTIME_FIELDS: readonly FieldSpec[] = [
     key: "nodePath",
     label: "自定义 Node.js 路径（可选）",
     placeholder: "留空自动探测本机或 PLUGIN_DATA 便携 Node (>=22.23.4)",
-    hint: "保存后对下次打开或刷新逆向工作台生效。",
+    hint: "保存后下次打开逆向工作台时生效。",
   },
   {
     key: "npmPath",
@@ -45,9 +45,9 @@ const RUNTIME_FIELDS: readonly FieldSpec[] = [
   },
   {
     key: "timeoutSeconds",
-    label: "单次 REA 执行超时（秒）",
-    placeholder: "默认 180（范围 15 - 1800）",
-    hint: "保存后对下一次 REA CLI/MCP 调用生效。",
+    label: "单步分析超时（秒）",
+    placeholder: "默认 600（范围 15 - 1800）",
+    hint: "超过后停止这一步。保存后对下一步生效。",
     numeric: true,
   },
 ];
@@ -125,7 +125,7 @@ export function SettingsPage({ host }: Props) {
     setNotice(null);
     try {
       await saveSettings(host, form);
-      setNotice({ kind: "ok", text: "配置已保存，打开或刷新「逆向工作台」时将自动同步至 REA Bridge。" });
+      setNotice({ kind: "ok", text: "配置已保存，下次打开「逆向工作台」时生效。" });
     } catch (err) {
       setNotice({ kind: "error", text: err instanceof Error ? err.message : String(err) });
     } finally {
@@ -144,7 +144,7 @@ export function SettingsPage({ host }: Props) {
         <section class="rw-card">
           <div class="rw-card-title"><span>运行时与软件源配置</span></div>
           <p class="rw-muted">
-            用于控制 REA（rea-agents）与按需便携 Node.js 的安装源和超时参数；版本安装与更新请在「逆向工作台 → REA 版本与环境」中执行。
+            用于控制 REA（rea-agents）与按需便携 Node.js 的安装源和超时参数；版本安装与更新请在「逆向工作台 → 环境」中执行。
           </p>
           <div class="rw-field-grid">
             {RUNTIME_FIELDS.map((spec) => renderField(spec, form, updateField))}

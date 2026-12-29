@@ -1,14 +1,12 @@
 import { loggedAction } from "../logging";
 import {
   SETTINGS_CONFIG_KEY,
-  type CatalogResponse,
   type DoctorReport,
-  type EvidenceDetailResponse,
-  type EvidenceRecordSummary,
+  type Job,
   type PluginHost,
   type ReaRuntimeStatus,
   type ReaToolchainConfig,
-  type SessionOverview,
+  type WorkbenchState,
 } from "../types";
 
 type RawMCPResult = {
@@ -23,30 +21,22 @@ export function unwrapMCPResult<T>(raw: unknown): T {
     throw new Error("MCP 返回内容为空或格式无效");
   }
   const envelope = raw as RawMCPResult;
+  const text = (envelope.content ?? [])
+    .map((item) => item?.text)
+    .filter((t): t is string => Boolean(t && t.trim()))
+    .join("\n");
   if (envelope.isError) {
-    throw new Error(extractErrorText(envelope));
+    throw new Error(text || "REA 工具调用返回失败状态");
   }
   if (envelope.structuredContent !== undefined) {
     return envelope.structuredContent as T;
   }
-  if (Array.isArray(envelope.content)) {
-    const textItem = envelope.content.find((item) => typeof item?.text === "string");
-    if (textItem?.text) {
-      return JSON.parse(textItem.text) as T;
-    }
-  }
+  if (text) return JSON.parse(text) as T;
   return raw as T;
 }
 
-function extractErrorText(envelope: RawMCPResult): string {
-  if (Array.isArray(envelope.content)) {
-    const msg = envelope.content
-      .map((item) => item?.text)
-      .filter((t): t is string => Boolean(t && t.trim()))
-      .join("\n");
-    if (msg) return msg;
-  }
-  return "REA 工具调用返回失败状态";
+async function call<T>(host: PluginHost, method: string, params: Record<string, unknown> = {}): Promise<T> {
+  return unwrapMCPResult<T>(await host.request(method, params));
 }
 
 export async function loadSavedSettings(host: PluginHost): Promise<ReaToolchainConfig> {
@@ -64,80 +54,40 @@ export async function saveSettings(host: PluginHost, cfg: ReaToolchainConfig): P
   });
 }
 
-export async function syncConfigToSidecar(
-  host: PluginHost,
-  cfg: ReaToolchainConfig,
-): Promise<{ config: ReaToolchainConfig }> {
-  const raw = await host.request("xsec.rea.config.sync", { config: cfg });
-  return unwrapMCPResult<{ config: ReaToolchainConfig }>(raw);
+/** Hand the saved settings to the sidecar. The settings page cannot reach it by itself. */
+export async function syncSettings(host: PluginHost): Promise<void> {
+  const saved = await loadSavedSettings(host);
+  if (Object.keys(saved).length > 0) {
+    await call(host, "xsec.rea.config.sync", { config: saved });
+  }
 }
 
-export async function fetchOverview(host: PluginHost, limit = 30): Promise<SessionOverview> {
-  const raw = await host.request("xsec.rea.session.overview", { limit });
-  return unwrapMCPResult<SessionOverview>(raw);
+export function fetchState(host: PluginHost): Promise<WorkbenchState> {
+  return call(host, "xsec.rea.workbench.state");
 }
 
-export async function checkRuntimeStatus(
+export async function cancelStep(host: PluginHost, stepId: string): Promise<void> {
+  await loggedAction("rea.step.cancel", { stepId }, async () => {
+    await call(host, "xsec.rea.step.cancel", { stepId });
+  });
+}
+
+export function runtimeStatus(
   host: PluginHost,
   checkLatest: boolean,
-): Promise<{ runtime: ReaRuntimeStatus; config: ReaToolchainConfig }> {
-  return loggedAction("rea.runtime.status", { checkLatest }, async () => {
-    const raw = await host.request("xsec.rea.runtime.status", { checkLatest });
-    return unwrapMCPResult<{ runtime: ReaRuntimeStatus; config: ReaToolchainConfig }>(raw);
-  });
+): Promise<{ runtime: ReaRuntimeStatus; job: Job }> {
+  return call(host, "xsec.rea.runtime.status", { checkLatest });
 }
 
-export async function manageRuntime(
-  host: PluginHost,
-  action: "install" | "upgrade" | "switch" | "rollback" | "install_node",
-  version?: string,
-): Promise<{ action: string; runtime: ReaRuntimeStatus }> {
-  return loggedAction("rea.runtime.manage", { action, version }, async () => {
-    const params: Record<string, unknown> = { action };
-    if (version && version.trim()) params.version = version.trim();
-    const raw = await host.request("xsec.rea.runtime.manage", params);
-    return unwrapMCPResult<{ action: string; runtime: ReaRuntimeStatus }>(raw);
-  });
+export type RuntimeAction = "install" | "upgrade" | "switch" | "rollback" | "install_node";
+
+/** Start an install or version change. It runs in the background; the job shows how it goes. */
+export function manageRuntime(host: PluginHost, action: RuntimeAction, version?: string): Promise<{ job: Job }> {
+  return loggedAction("rea.runtime.manage", { action, version }, () =>
+    call(host, "xsec.rea.runtime.manage", version?.trim() ? { action, version: version.trim() } : { action }),
+  );
 }
 
-export async function runDoctor(
-  host: PluginHost,
-  provider?: string,
-): Promise<{ reaVersion: string; durationMs: number; record: EvidenceRecordSummary; report: DoctorReport }> {
-  return loggedAction("rea.doctor", { provider }, async () => {
-    const params: Record<string, unknown> = {};
-    if (provider && provider.trim()) params.provider = provider.trim();
-    const raw = await host.request("xsec.rea.doctor", params);
-    return unwrapMCPResult(raw);
-  });
-}
-
-export async function fetchEvidenceDetail(
-  host: PluginHost,
-  recordId: string,
-): Promise<EvidenceDetailResponse> {
-  const raw = await host.request("xsec.rea.evidence.view", { recordId });
-  return unwrapMCPResult<EvidenceDetailResponse>(raw);
-}
-
-export async function fetchUpstreamCatalog(
-  host: PluginHost,
-  filter?: string,
-): Promise<CatalogResponse> {
-  const params: Record<string, unknown> = {};
-  if (filter && filter.trim()) params.filter = filter.trim();
-  const raw = await host.request("xsec.rea.catalog.list", params);
-  return unwrapMCPResult<CatalogResponse>(raw);
-}
-
-export async function sendPromptToAgent(host: PluginHost, text: string): Promise<void> {
-  const trimmed = text.trim();
-  if (!trimmed) throw new Error("逆向任务描述不能为空");
-  await loggedAction("rea.composer.launch", { length: trimmed.length }, async () => {
-    await host.request("host.workspace.composer.insert", { kind: "text", text: trimmed });
-  });
-}
-
-export async function togglePanelMaximize(host: PluginHost, maximized: boolean): Promise<void> {
-  await host.request("host.workspace.panel.maximize", { maximized });
+export function runDoctor(host: PluginHost): Promise<{ report: DoctorReport }> {
+  return loggedAction("rea.doctor", {}, () => call(host, "xsec.rea.doctor"));
 }

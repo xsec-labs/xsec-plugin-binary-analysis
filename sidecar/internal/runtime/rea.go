@@ -59,7 +59,8 @@ type reaCurrentRecord struct {
 
 // Manager coordinates Node.js detection and rea-agents version lifecycle inside PLUGIN_DATA.
 type Manager struct {
-	mu      sync.Mutex
+	opMu    sync.Mutex // one install, switch or rollback at a time
+	mu      sync.Mutex // guards the current-version record
 	dataDir string
 }
 
@@ -134,8 +135,8 @@ func (m *Manager) ResolveActive(ctx context.Context, cfg config.Config) (ActiveR
 
 // InstallOrUpgrade installs the requested rea-agents version (or "latest") into PLUGIN_DATA.
 func (m *Manager) InstallOrUpgrade(ctx context.Context, cfg config.Config, requested string) (REAStatus, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
+	m.opMu.Lock()
+	defer m.opMu.Unlock()
 	node := DetectNode(ctx, m.dataDir, cfg)
 	if !node.Compatible {
 		return REAStatus{}, errors.New(node.Error)
@@ -151,14 +152,18 @@ func (m *Manager) InstallOrUpgrade(ctx context.Context, cfg config.Config, reque
 	if err != nil {
 		return REAStatus{}, err
 	}
-	if err := m.installVersionLocked(ctx, cfg, node, meta); err != nil {
+	if err := m.installVersion(ctx, cfg, node, meta); err != nil {
 		return REAStatus{}, err
 	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	return m.buildStatusAfterChangeLocked(node, meta.Version)
 }
 
 // SwitchVersion activates an already-installed version under PLUGIN_DATA/rea-runtime/versions.
 func (m *Manager) SwitchVersion(ctx context.Context, cfg config.Config, version string) (REAStatus, error) {
+	m.opMu.Lock()
+	defer m.opMu.Unlock()
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	exact, err := ValidateExactPackageVersion(version)
@@ -176,6 +181,8 @@ func (m *Manager) SwitchVersion(ctx context.Context, cfg config.Config, version 
 
 // Rollback switches back to the previously active rea-agents version.
 func (m *Manager) Rollback(ctx context.Context, cfg config.Config) (REAStatus, error) {
+	m.opMu.Lock()
+	defer m.opMu.Unlock()
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	rec, ok, err := m.readCurrentLocked()
@@ -194,10 +201,15 @@ func (m *Manager) Rollback(ctx context.Context, cfg config.Config) (REAStatus, e
 	return m.buildStatusAfterChangeLocked(DetectNode(ctx, m.dataDir, cfg), "")
 }
 
-func (m *Manager) installVersionLocked(ctx context.Context, cfg config.Config, node NodeStatus, meta registryVersionMeta) error {
+func (m *Manager) installVersion(ctx context.Context, cfg config.Config, node NodeStatus, meta registryVersionMeta) error {
 	targetDir := m.versionDir(meta.Version)
-	if verifyInstalledREAPackage(m.reaPackageDir(meta.Version), meta.Version) == nil {
+	commit := func() error {
+		m.mu.Lock()
+		defer m.mu.Unlock()
 		return m.commitActiveLocked(meta.Version, meta.Dist.Integrity)
+	}
+	if verifyInstalledREAPackage(m.reaPackageDir(meta.Version), meta.Version) == nil {
+		return commit()
 	}
 	stagingDir := filepath.Join(m.runtimeRoot(), reaStagingDirName, fmt.Sprintf("%s-%d", meta.Version, time.Now().UnixNano()))
 	if err := os.MkdirAll(stagingDir, runtimeDirPerm); err != nil {
@@ -215,7 +227,7 @@ func (m *Manager) installVersionLocked(ctx context.Context, cfg config.Config, n
 		"--ignore-scripts", "--registry=" + cfg.EffectiveNpmRegistry(),
 		fmt.Sprintf("%s@%s", reaPackageName, meta.Version),
 	}
-	cmd := exec.CommandContext(installCtx, node.NpmPath, args...)
+	cmd := npmCommand(installCtx, node, args)
 	cmd.Env = env
 	if output, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("npm install %s@%s failed: %w (%s)", reaPackageName, meta.Version, err, trimTail(string(output)))
@@ -230,7 +242,7 @@ func (m *Manager) installVersionLocked(ctx context.Context, cfg config.Config, n
 	if err := os.Rename(stagingDir, targetDir); err != nil {
 		return fmt.Errorf("commit rea-agents@%s: %w", meta.Version, err)
 	}
-	return m.commitActiveLocked(meta.Version, meta.Dist.Integrity)
+	return commit()
 }
 
 func (m *Manager) commitActiveLocked(version, integrity string) error {
@@ -245,6 +257,8 @@ func (m *Manager) commitActiveLocked(version, integrity string) error {
 	}
 	if ok && prev.ActiveVersion != "" && prev.ActiveVersion != version {
 		next.PreviousVersion = prev.ActiveVersion
+	} else if ok {
+		next.PreviousVersion = prev.PreviousVersion
 	}
 	raw, err := json.MarshalIndent(next, "", "  ")
 	if err != nil {
@@ -276,4 +290,15 @@ func (m *Manager) buildStatusAfterChangeLocked(node NodeStatus, latest string) (
 		status.EntrypointPath = m.reaScriptPath(rec.ActiveVersion)
 	}
 	return status, nil
+}
+
+// npmCommand runs npm's own script with Node on Windows, so arguments never pass through cmd.exe.
+func npmCommand(ctx context.Context, node NodeStatus, args []string) *exec.Cmd {
+	if strings.EqualFold(filepath.Ext(node.NpmPath), ".cmd") {
+		cli := filepath.Join(filepath.Dir(node.NpmPath), "node_modules", "npm", "bin", "npm-cli.js")
+		if fileExists(cli) {
+			return exec.CommandContext(ctx, node.NodePath, append([]string{cli}, args...)...)
+		}
+	}
+	return exec.CommandContext(ctx, node.NpmPath, args...)
 }

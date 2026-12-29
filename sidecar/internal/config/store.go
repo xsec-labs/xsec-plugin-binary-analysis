@@ -14,7 +14,7 @@ const (
 	configFileName     = "config.json"
 	dirPerm            = 0o700
 	filePerm           = 0o600
-	DefaultTimeoutSecs = 180
+	DefaultTimeoutSecs = 600
 	MinTimeoutSecs     = 15
 	MaxTimeoutSecs     = 1800
 	DefaultNpmRegistry = "https://registry.npmjs.org"

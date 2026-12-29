@@ -3,111 +3,121 @@ package main_test
 import (
 	"context"
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const testTimeout = 30 * time.Second
-
-func TestSidecarStdioMCPUnderClearedEnv(t *testing.T) {
+// TestSidecarCarriesARequestToREAAndBack runs the built sidecar the way Desktop does: a cleared
+// environment, a Host RPC that names the caller from the per call handle, and a REA installed under
+// PLUGIN_DATA.
+func TestSidecarCarriesARequestToREAAndBack(t *testing.T) {
 	binPath := filepath.Join(t.TempDir(), "binary-analysis-mcp")
-	build := exec.Command("go", "build", "-o", binPath, ".")
-	if out, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("go build sidecar failed: %v\n%s", err, string(out))
+	if out, err := exec.Command("go", "build", "-o", binPath, ".").CombinedOutput(); err != nil {
+		t.Fatalf("go build sidecar failed: %v\n%s", err, out)
 	}
-
 	dataDir := t.TempDir()
-	ctx, cancel := context.WithTimeout(context.Background(), testTimeout)
-	defer cancel()
+	installFakeREA(t, dataDir)
+
+	host := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		handle := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+		_ = json.NewEncoder(w).Encode(map[string]any{"jsonrpc": "2.0", "id": 1, "result": map[string]any{
+			"pluginId": "com.xsec.binary-analysis", "projectId": "project-" + handle, "assignmentId": "assignment-" + handle,
+		}})
+	}))
+	defer host.Close()
 
 	cmd := exec.Command(binPath)
 	cmd.Dir = dataDir
-	// Mirror xSec Desktop's env_clear stdio isolation (only PLUGIN_DATA + PATH).
-	cmd.Env = []string{
-		"PLUGIN_DATA=" + dataDir,
-		"PATH=" + os.Getenv("PATH"),
-	}
-	client := mcp.NewClient(&mcp.Implementation{Name: "test-host", Version: "1.0.0"}, nil)
+	cmd.Env = []string{"PLUGIN_DATA=" + dataDir, "PATH=" + os.Getenv("PATH"),
+		"XSEC_PLUGIN_HOST_RPC_ENDPOINT=" + host.URL + "/plugin-host-rpc"}
+	refreshed := make(chan struct{}, 64)
+	client := mcp.NewClient(&mcp.Implementation{Name: "test-host", Version: "1.0.0"}, &mcp.ClientOptions{
+		ResourceUpdatedHandler: func(context.Context, *mcp.ResourceUpdatedNotificationRequest) {
+			select {
+			case refreshed <- struct{}{}:
+			default:
+			}
+		},
+	})
+	ctx := context.Background()
 	session, err := client.Connect(ctx, &mcp.CommandTransport{Command: cmd}, nil)
 	if err != nil {
-		t.Fatalf("MCP initialize failed under cleared env: %v", err)
+		t.Fatalf("MCP initialize failed: %v", err)
 	}
 	defer session.Close()
 
-	toolsRes, err := session.ListTools(ctx, &mcp.ListToolsParams{})
-	if err != nil {
-		t.Fatalf("tools/list failed: %v", err)
-	}
-	gotNames := map[string]bool{}
-	for _, tool := range toolsRes.Tools {
-		gotNames[tool.Name] = true
-	}
-	expected := []string{
-		"rea_runtime_status", "rea_runtime_manage", "rea_config_sync",
-		"rea_doctor", "rea_target_triage", "rea_session_overview",
-		"rea_evidence_view", "rea_compare_targets", "rea_catalog_list", "rea_tool_call",
-	}
-	for _, name := range expected {
-		if !gotNames[name] {
-			t.Errorf("missing expected MCP tool %q in tools/list", name)
+	call := func(handle, tool string, args map[string]any) (string, bool) {
+		t.Helper()
+		params := &mcp.CallToolParams{Name: tool, Arguments: args}
+		if handle != "" {
+			params.Meta = mcp.Meta{"com.xsec.desktop/contextHandle": handle}
 		}
+		res, err := session.CallTool(ctx, params)
+		if err != nil {
+			t.Fatalf("%s: %v", tool, err)
+		}
+		return res.Content[0].(*mcp.TextContent).Text, res.IsError
 	}
 
-	statusRes, err := session.CallTool(ctx, &mcp.CallToolParams{Name: "rea_runtime_status", Arguments: map[string]any{}})
-	if err != nil || statusRes.IsError {
-		t.Fatalf("rea_runtime_status failed: err=%v res=%+v", err, statusRes)
+	text, failed := call("alpha", "rea_run", map[string]any{"purpose": "看看里面有什么", "tool": "inspect_artifact", "arguments": map[string]any{"path": "/work/app"}})
+	if failed {
+		t.Fatalf("rea_run: %s", text)
 	}
-	statusObj := decodeFirstTextJSON(t, statusRes)
-	rtObj, _ := statusObj["runtime"].(map[string]any)
-	if rtObj["installed"] != false {
-		t.Fatalf("expected installed=false on fresh PLUGIN_DATA, got %v", rtObj["installed"])
+	var reply struct {
+		StepID, Status, EvidenceID string
+		Result                     map[string]any
 	}
+	if err := json.Unmarshal([]byte(text), &reply); err != nil {
+		t.Fatal(err)
+	}
+	if reply.Status != "done" || reply.EvidenceID != "ev_fake" || reply.Result["normalized_result"] == nil {
+		t.Fatalf("rea_run reply: %s", text)
+	}
+	// Desktop never subscribes to resources, so the notice has to arrive without a subscription.
+	<-refreshed
 
-	// Verify fail-fast when REA is not installed yet.
-	triageRes, err := session.CallTool(ctx, &mcp.CallToolParams{
-		Name:      "rea_target_triage",
-		Arguments: map[string]any{"target": "/bin/sh"},
-	})
-	if err == nil && !triageRes.IsError {
-		t.Fatalf("expected fail-fast error when REA is not installed, got success: %+v", triageRes)
+	state, failed := call("alpha", "rea_workbench_state", nil)
+	if failed || !strings.Contains(state, "inventory started") ||
+		!strings.Contains(state, `"installed":true`) || !strings.Contains(state, `"deliveredAt"`) {
+		t.Fatalf("panel state: %s", state)
 	}
-
-	// Verify config sync roundtrip persists into PLUGIN_DATA/config.json.
-	syncRes, err := session.CallTool(ctx, &mcp.CallToolParams{
-		Name: "rea_config_sync",
-		Arguments: map[string]any{
-			"config": map[string]any{
-				"npmRegistry":    "https://registry.npmmirror.com",
-				"timeoutSeconds": 240,
-			},
-		},
-	})
-	if err != nil || syncRes.IsError {
-		t.Fatalf("rea_config_sync failed: err=%v res=%+v", err, syncRes)
+	if other, failed := call("bravo", "rea_workbench_state", nil); failed || strings.Contains(other, reply.StepID) {
+		t.Fatalf("another assignment sees the step: %s", other)
 	}
-	rawCfg, err := os.ReadFile(filepath.Join(dataDir, "config.json"))
-	if err != nil || !strings.Contains(string(rawCfg), "registry.npmmirror.com") {
-		t.Fatalf("expected config.json to persist registry, err=%v body=%s", err, string(rawCfg))
+	if text, failed := call("bravo", "rea_result", map[string]any{"stepId": reply.StepID}); !failed {
+		t.Fatalf("another assignment read the result: %s", text)
+	}
+	if text, failed := call("", "rea_workbench_state", nil); !failed {
+		t.Fatalf("a call without a handle was answered: %s", text)
+	}
+	catalog, failed := call("alpha", "rea_catalog", map[string]any{"query": ""})
+	if failed || !strings.Contains(catalog, `"blocked":["start_gdb_session"]`) {
+		t.Fatalf("catalog: %s", catalog)
 	}
 }
 
-func decodeFirstTextJSON(t *testing.T, res *mcp.CallToolResult) map[string]any {
+func installFakeREA(t *testing.T, dataDir string) {
 	t.Helper()
-	for _, item := range res.Content {
-		if txt, ok := item.(*mcp.TextContent); ok {
-			var out map[string]any
-			if err := json.Unmarshal([]byte(txt.Text), &out); err != nil {
-				t.Fatalf("decode tool JSON %q: %v", txt.Text, err)
-			}
-			return out
+	root := filepath.Join(dataDir, "rea-runtime")
+	pkg := filepath.Join(root, "versions", "7.2.0", "node_modules", "rea-agents")
+	for name, content := range map[string]string{
+		filepath.Join(root, "current.json"):          `{"activeVersion":"7.2.0"}`,
+		filepath.Join(pkg, "package.json"):           `{"name":"rea-agents","version":"7.2.0"}`,
+		filepath.Join(pkg, "scripts", "rea.mjs"):     fakeREA,
+		filepath.Join(pkg, "dist", "mcp", "main.js"): "",
+	} {
+		if err := os.MkdirAll(filepath.Dir(name), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(name, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
 		}
 	}
-	t.Fatalf("no text content in tool result: %+v", res)
-	return nil
 }

@@ -23,8 +23,10 @@ type registryVersionMeta struct {
 	} `json:"dist"`
 }
 
-func (m *Manager) runtimeRoot() string        { return filepath.Join(m.dataDir, reaRuntimeDirName) }
-func (m *Manager) versionDir(v string) string { return filepath.Join(m.runtimeRoot(), reaVersionsDirName, v) }
+func (m *Manager) runtimeRoot() string { return filepath.Join(m.dataDir, reaRuntimeDirName) }
+func (m *Manager) versionDir(v string) string {
+	return filepath.Join(m.runtimeRoot(), reaVersionsDirName, v)
+}
 func (m *Manager) reaPackageDir(v string) string {
 	return filepath.Join(m.versionDir(v), "node_modules", reaPackageName)
 }

@@ -8,14 +8,19 @@ import (
 	"os/signal"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/xsec-labs/xsec-plugin-binary-analysis/sidecar/internal/caller"
 	"github.com/xsec-labs/xsec-plugin-binary-analysis/sidecar/internal/config"
-	"github.com/xsec-labs/xsec-plugin-binary-analysis/sidecar/internal/evidence"
-	"github.com/xsec-labs/xsec-plugin-binary-analysis/sidecar/internal/reaclient"
+	"github.com/xsec-labs/xsec-plugin-binary-analysis/sidecar/internal/engine"
+	"github.com/xsec-labs/xsec-plugin-binary-analysis/sidecar/internal/hostnotify"
+	"github.com/xsec-labs/xsec-plugin-binary-analysis/sidecar/internal/journal"
 	"github.com/xsec-labs/xsec-plugin-binary-analysis/sidecar/internal/runtime"
 	"github.com/xsec-labs/xsec-plugin-binary-analysis/sidecar/internal/tools"
+	"github.com/xsec-labs/xsec-plugin-binary-analysis/sidecar/internal/workbench"
+	"github.com/xsec-labs/xsec-plugin-binary-analysis/sidecar/pkg/hostsdk"
 )
 
 const pluginDataEnv = "PLUGIN_DATA"
@@ -40,25 +45,49 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	evStore, err := evidence.NewStore(dataDir)
-	if err != nil {
-		return err
-	}
-	supervisor := reaclient.NewSupervisor(dataDir, rtMgr)
-	defer func() {
-		_ = supervisor.Close()
-	}()
-	server := tools.NewServer(tools.Dependencies{
-		DataDir:    dataDir,
-		Config:     cfgStore,
-		Runtime:    rtMgr,
-		Evidence:   evStore,
-		Supervisor: supervisor,
-	})
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	transport := &hostnotify.Transport{Inner: &mcp.StdioTransport{}}
+	changed := func() {
+		if err := transport.Changed(ctx); err != nil && ctx.Err() == nil {
+			fmt.Fprintf(os.Stderr, "reverse_workbench_mcp.notify_failed error=%v\n", err)
+		}
+	}
+	rea := engine.Managed{DataDir: dataDir, Runtime: rtMgr, Config: cfgStore}
+	pool := engine.NewPool(rea)
+	service := workbench.New(journal.New(dataDir), pool, changed, func() time.Duration {
+		cfg, err := cfgStore.Load()
+		if err != nil {
+			return config.DefaultTimeoutSecs * time.Second
+		}
+		return time.Duration(cfg.EffectiveTimeout()) * time.Second
+	})
+	defer func() {
+		service.Close()
+		pool.Close()
+	}()
+	server := tools.NewServer(tools.Dependencies{
+		DataDir:   dataDir,
+		Config:    cfgStore,
+		Runtime:   rtMgr,
+		Workbench: service,
+		Callers:   callers(),
+		Setup:     &tools.Setup{DataDir: dataDir, Config: cfgStore, Runtime: rtMgr, REA: rea, Changed: changed},
+	})
 	fmt.Fprintf(os.Stderr, "reverse_workbench_mcp.started data_dir_configured=true\n")
-	return server.Run(ctx, &mcp.StdioTransport{})
+	return server.Run(ctx, transport)
+}
+
+// callers identifies callers through the Host RPC the Host injects. Without it the settings calls
+// still work, and every call that reads or writes records fails.
+func callers() caller.Resolver {
+	client, err := hostsdk.NewFromEnv()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "reverse_workbench_mcp.host_rpc_unavailable error=%v\n", err)
+		return caller.Unavailable{Err: err}
+	}
+	return caller.Host{Client: client}
 }
 
 func requirePluginDataDir() (string, error) {

@@ -4,6 +4,7 @@ export type PluginHost = {
   apiVersion: number;
   context?: unknown;
   request<T = unknown>(method: string, params?: Record<string, unknown>): Promise<T>;
+  onData(stream: string, listener: (payload: ArrayBuffer) => void): Disposable;
   onTheme(listener: (tokens: Record<string, string>) => void): Disposable;
 };
 
@@ -36,7 +37,6 @@ export type NodeStatus = {
   compatible: boolean;
   source: "configured" | "managed" | "system" | "missing";
   nodePath?: string;
-  npmPath?: string;
   version?: string;
   requirement: string;
   error?: string;
@@ -49,69 +49,53 @@ export type ReaRuntimeStatus = {
   installedVersions: string[];
   latestVersion?: string;
   updateAvailable: boolean;
-  entrypointPath?: string;
-  integrity?: string;
-  installedAt?: string;
   node: NodeStatus;
   error?: string;
 };
 
-export type EvidenceRecordSummary = {
-  id: string;
-  tool: string;
-  target?: string;
-  provider?: string;
+export type Job = { action?: string; running: boolean; error?: string };
+
+export type Readiness = {
+  node: NodeStatus;
+  installed: boolean;
   reaVersion?: string;
-  status: string;
-  summary: string;
-  evidenceFile: string;
-  reaEvidenceId?: string;
-  unknownCount?: number;
-  createdAt: string;
+  reaError?: string;
+  job: Job;
+  /** null until rea doctor has run. */
+  providers: string[] | null;
 };
+
+export type StepStatus = "queued" | "running" | "done" | "failed" | "cancelled" | "interrupted";
+
+export type Step = {
+  id: string;
+  seq: number;
+  /** Subagent ID; absent for the main Agent. */
+  actor?: string;
+  purpose: string;
+  tool: string;
+  arguments: Record<string, unknown>;
+  target?: string;
+  status: StepStatus;
+  requestedAt: string;
+  durationMs?: number;
+  progress?: Array<{ atMs: number; message: string }>;
+  digest?: { headline?: string; rows?: Array<{ k: string; v: string }>; gaps?: string[] };
+  error?: string;
+  resultBytes?: number;
+  deliveredAt?: string;
+};
+
+export type Investigation = {
+  steps: Step[];
+  conclusion?: { text: string; steps: number[]; at: string };
+};
+
+export type WorkbenchState = { investigation: Investigation; readiness: Readiness };
 
 export type DoctorReport = {
-  healthy?: boolean;
-  native_analysis?: {
-    status?: string;
-    available_providers?: string[];
-    blocking_checks?: string[];
-    unknown_providers?: string[];
-  };
-  checks?: Array<{
-    name?: string;
-    status?: string;
-    detail?: string;
-    remediation?: string;
-  }>;
-  [key: string]: unknown;
-};
-
-export type SessionOverview = {
-  runtime: ReaRuntimeStatus;
-  config: ReaToolchainConfig;
-  latestDoctor?: {
-    record: EvidenceRecordSummary;
-    report: DoctorReport;
-  } | null;
-  records: EvidenceRecordSummary[];
-};
-
-export type UpstreamToolDescriptor = {
-  name: string;
-  description?: string;
-};
-
-export type CatalogResponse = {
-  reaVersion: string;
-  count: number;
-  tools: UpstreamToolDescriptor[];
-};
-
-export type EvidenceDetailResponse = {
-  record: EvidenceRecordSummary;
-  payload?: unknown;
-  view?: unknown;
+  native_analysis?: { available_providers?: string[] };
+  checks?: Array<{ name?: string; status?: string; detail?: string; remediation?: string }>;
 };
 
 export const SETTINGS_CONFIG_KEY = "rea.settings";

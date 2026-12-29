@@ -1,5 +1,5 @@
 import { render } from "preact";
-import { ReverseWorkbench } from "./launchpad/workbench";
+import { Workbench } from "./panel/workbench";
 import { SettingsPage } from "./settings/settings-page";
 import styles from "./styles/workbench.css";
 import type { Disposable, PluginContext, PluginHost } from "./types";
@@ -60,7 +60,12 @@ export function activate(host: PluginHost): Controller {
   const draw = () => {
     if (!root || !current) return;
     const view =
-      current.kind === "settings-page" ? <SettingsPage host={host} /> : <ReverseWorkbench host={host} />;
+      current.kind === "settings-page" ? (
+        <SettingsPage host={host} />
+      ) : (
+        // A new session starts from an empty view.
+        <Workbench key={current.session?.sessionId ?? ""} host={host} visible={current.visible !== false} />
+      );
     render(view, root);
   };
 

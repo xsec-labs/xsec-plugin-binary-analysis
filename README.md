@@ -1,22 +1,37 @@
 # XSEC Reverse Workbench (`com.xsec.binary-analysis`)
 
-`com.xsec.binary-analysis` v1.0.0 is XSEC Desktop's decoupled **Reverse Workbench**
-(**逆向工作台**). It bridges upstream [morluto/rea](https://github.com/morluto/rea)
-(`rea-agents`) into XSEC without forking REA or coupling custom host RPCs into Desktop.
+XSEC Desktop's **逆向工作台**. The Agent runs [REA](https://github.com/morluto/rea) (`rea-agents`)
+static analysis through it; the panel shows each step and the result goes back to the Agent. The user
+asks in the chat and does not have to click anything in the panel.
 
-## Decoupled Architecture
+## How a step runs
 
-- **Plugin ↔ Desktop decoupling**: uses only generic Plugin API `^2.0.0` Host SDK methods
-  (`host.config.*`, `host.workspace.composer.insert`, `host.workspace.panel.maximize`) and
-  standard stdio MCP (`mcp.json` → `./bin/binary-analysis-mcp`).
-- **Plugin ↔ REA decoupling**: `PLUGIN_ROOT` remains immutable and lightweight (~5 MB static Go
-  sidecar + 50 KB single-ESM frontend). Official `rea-agents` packages and optional on-demand
-  portable Node.js runtimes are installed, verified, upgraded, and rolled back independently
-  inside `${PLUGIN_DATA}`.
-- **Agent-driven target ownership**: users launch full-stack reverse-engineering tasks in natural
-  language or via quick-intent templates; the xSec Agent locates targets, selects local providers
-  via `rea_doctor`, executes REA tools (`rea_target_triage`, `rea_catalog_list`, `rea_tool_call`,
-  `rea_compare_targets`), and archives structured `Evidence` for visualization in the workbench.
+1. The Agent calls `rea_run` with a purpose, a REA tool and its arguments.
+2. The sidecar records the step for the caller's project and assignment (identity comes from the
+   Host, never from the arguments) and runs the tool in the background. A plugin call is limited to
+   20 seconds, so `rea_run` and `rea_wait` answer within 15 and a long step is read later.
+3. REA's progress goes into the step, and `notifications/resources/updated` makes the panel read again.
+4. The panel shows the request, the run and what went back. `rea_conclude` puts the Agent's
+   conclusion under the steps it rests on.
+
+Each Agent (main or sub) has its own REA process, at most 4 at once, closed after 10 idle minutes.
+
+## Permissions
+
+`sidecar/internal/policy` lists the REA tools the workbench runs: static analysis only. A tool a new
+REA release adds stays closed until it is added to the list. Debuggers, Frida, device and process
+control, screen recording and REA's own settings are not offered, and arguments that choose a
+program, a working directory or an output path are refused. Installing or switching REA and Node.js
+is done by the user in the panel and is not an Agent tool.
+
+## Requirements
+
+- XSEC Desktop with Plugin API `^2.3.0`.
+- Node.js `^22.23.4 || ^24.22.1 || >=26.12.1`; the panel can download a portable copy.
+- Decompiling PE/ELF/Mach-O needs Ghidra, IDA or Hopper on the machine; REA does not bundle one.
+
+`rea-agents` and the portable Node.js are installed, upgraded and rolled back under `${PLUGIN_DATA}`,
+separate from the plugin package.
 
 ## Development & Verification
 
