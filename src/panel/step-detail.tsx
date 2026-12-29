@@ -36,7 +36,11 @@ export function StepDetail({ step, children }: { step: Step; children?: Componen
           ) : running ? (
             <p class="rw-muted">{step.status === "queued" ? "等 REA 空出来。" : "REA 正在处理。"}</p>
           ) : null}
-          {step.error ? <p class="rw-error">{step.error}</p> : null}
+          {step.needsEngine ? (
+            <p class="rw-error">REA 没有找到能打开这个文件的反编译引擎。</p>
+          ) : step.error ? (
+            <p class="rw-error">{step.error}</p>
+          ) : null}
           {children}
         </Hop>
 

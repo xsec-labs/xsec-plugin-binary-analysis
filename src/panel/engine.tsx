@@ -8,7 +8,7 @@ import { StatusIcon } from "./icons";
 export function engineLine({ providers, engine }: Readiness): string {
   if (engine.installed) return `反编译引擎：Ghidra ${engine.version ?? ""}`;
   if (engine.running) return "正在安装 Ghidra";
-  if (providers === null) return "反编译引擎：还没有检测";
+  if (providers === null) return engine.supported ? "反编译引擎：插件还没有安装" : "反编译引擎：还没有检测";
   return providers.length ? `反编译引擎：${providers.join("、")}` : "没有找到反编译引擎";
 }
 
@@ -77,7 +77,7 @@ function describe(engine: EngineStatus, found: boolean): string {
   if (engine.running) {
     const step = engine.phase ? PHASES[engine.phase] : "正在安装";
     if (engine.phase === "unpack" || !engine.total) return `${step}，请稍候`;
-    return `${step}，共 ${megabytes(engine.done ?? 0)} / ${megabytes(engine.total)} MB`;
+    return `${step}，已下载 ${megabytes(engine.done ?? 0)} / ${megabytes(engine.total)} MB`;
   }
   if (engine.installed) return "插件安装的版本，连同运行它的 JDK，只给本插件用";
   if (found) return "使用本机已经装好的引擎";

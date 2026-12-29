@@ -28,10 +28,22 @@ is done by the user in the panel and is not an Agent tool.
 
 - XSEC Desktop with Plugin API `^2.4.0`.
 - Node.js `^22.23.4 || ^24.22.1 || >=26.12.1`; the panel can download a portable copy.
-- Decompiling PE/ELF/Mach-O needs Ghidra, IDA or Hopper on the machine; REA does not bundle one.
+- Decompiling PE/ELF/Mach-O needs Ghidra, IDA or Hopper; REA does not bundle one. The panel can
+  install Ghidra for you (below), or set the path of an installed engine in the plugin settings.
 
 `rea-agents` and the portable Node.js are installed, upgraded and rolled back under `${PLUGIN_DATA}`,
 separate from the plugin package.
+
+## The decompile engine
+
+"安装 Ghidra" downloads Ghidra and a Temurin JDK 25 into `${PLUGIN_DATA}/engine`, about 700 MB. The
+versions, URLs and SHA-256 are pinned in `sidecar/internal/ghidra/release.json`; a partial download
+resumes. A path set in the plugin settings wins over the installed one.
+
+Official Ghidra has no macOS decompiler. `.github/workflows/ghidra-natives.yml` builds it on a macOS
+runner, decompiles a function with it, and publishes it once as the prerelease named by
+`natives.tag`. To move to a new Ghidra, update `ghidra`, `gradle` and `natives.tag` in
+`release.json`, let the workflow publish, then pin the new asset's SHA-256 and size.
 
 ## Development & Verification
 
