@@ -16,9 +16,11 @@ concurrency:
 
 jobs:
   release:
-    uses: xsec-labs/xsec-plugins/.github/workflows/reusable-release-native-matrix.yml@main
+    uses: xsec-labs/xsec-plugins/.github/workflows/reusable-release-go-sidecar.yml@main
     with:
       plugin_id: "com.xsec.binary-analysis"
-      kind: "rust-binary-analysis"
+      sidecar_cmd: "binary-analysis-mcp"
+      package_manager: "pnpm"
+      build_command: "pnpm build"
     secrets:
       XSEC_PLUGINS_DISPATCH_TOKEN: ${{ secrets.XSEC_PLUGINS_DISPATCH_TOKEN }}

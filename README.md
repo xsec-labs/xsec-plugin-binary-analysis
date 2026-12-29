@@ -1,50 +1,31 @@
-# XSEC Binary Analysis
+# XSEC Reverse Workbench (`com.xsec.binary-analysis`)
 
-`com.xsec.binary-analysis` is the first-party, on-demand binary-analysis plugin
-for XSEC Desktop. It keeps authorization, sample intake, debug process lifecycle,
-approval, signing keys and audit records in the Desktop Host. The plugin owns only
-its portable skill, isolated frontend, structured stdio MCP server and analysis cache
-inside `PLUGIN_DATA`.
+`com.xsec.binary-analysis` v1.0.0 is XSEC Desktop's decoupled **Reverse Workbench**
+(**逆向工作台**). It bridges upstream [morluto/rea](https://github.com/morluto/rea)
+(`rea-agents`) into XSEC without forking REA or coupling custom host RPCs into Desktop.
 
-## Engines
+## Decoupled Architecture
 
-- **Full analysis** is the default and requires the reviewed radare2 6.2.2 and
-  r2ghidra 6.2.2 bundle supplied by the release artifact.
-- **Fast analysis** is explicit-only and uses Recurse's Apache-2.0 native/WASM
-  analysis abstraction pinned in `Cargo.toml`.
+- **Plugin ↔ Desktop decoupling**: uses only generic Plugin API `^2.0.0` Host SDK methods
+  (`host.config.*`, `host.workspace.composer.insert`, `host.workspace.panel.maximize`) and
+  standard stdio MCP (`mcp.json` → `./bin/binary-analysis-mcp`).
+- **Plugin ↔ REA decoupling**: `PLUGIN_ROOT` remains immutable and lightweight (~5 MB static Go
+  sidecar + 50 KB single-ESM frontend). Official `rea-agents` packages and optional on-demand
+  portable Node.js runtimes are installed, verified, upgraded, and rolled back independently
+  inside `${PLUGIN_DATA}`.
+- **Agent-driven target ownership**: users launch full-stack reverse-engineering tasks in natural
+  language or via quick-intent templates; the xSec Agent locates targets, selects local providers
+  via `rea_doctor`, executes REA tools (`rea_target_triage`, `rea_catalog_list`, `rea_tool_call`,
+  `rea_compare_targets`), and archives structured `Evidence` for visualization in the workbench.
 
-Every MCP response uses hexadecimal address strings and includes a coverage/truncation
-indicator. The server never exposes arbitrary engine commands, shell text, filesystem
-paths or signer's secret material.
-
-## Workbench
-
-The context-bound frontend exposes sample paging, full/fast analysis, function
-inspection, references, annotations, evidence creation, local debugging, patch
-draft/export and signer configuration. Debugger control and writes, patch export,
-and signer configuration are sent through the Host approval and audit boundary.
-Complex operations use JSON objects validated by the MCP schema; the panel accepts
-no engine or shell command text.
-
-The frontend controller owns a view for the active context. Updating context
-releases the previous view's event listeners and polling timer before loading
-the new sample list. Disposal clears the mounted DOM, and late responses cannot
-write into a newer view. Request failures propagate to the appropriate Host or
-user-action boundary; view cancellation is recorded separately. The 22 frontend
-Host methods use literal broker calls with the existing manifest permissions and
-parameters. See [browser lifecycle checks](tests/browser_lifecycle/README.md) for
-the real Repository component regression and its native acceptance limits.
-
-## Development
+## Development & Verification
 
 ```sh
-rtk cargo test --workspace --locked
-rtk python3 -m unittest discover -s tests -v
-rtk cargo clippy --workspace --all-targets -- -D warnings
-rtk sh scripts/build-native-sidecar.sh <rust-target> bin/binary-analysis-mcp
-rtk pnpm --dir ../desktop plugin validate "$PWD"
-rtk pnpm --dir ../desktop plugin build "$PWD"
-```
+# Sidecar (Go)
+cd sidecar && go vet ./... && go test -v -race ./...
+CGO_ENABLED=0 go build -trimpath -o ../bin/binary-analysis-mcp ./cmd/binary-analysis-mcp
 
-For frontend or Sidecar work, follow XSEC Desktop's real-host logging checklist in
-`desktop/docs/plugins/development-logging.md`; the preview command is not a Host test.
+# Frontend (Preact + TypeScript single-ESM)
+pnpm install --frozen-lockfile
+pnpm verify
+```

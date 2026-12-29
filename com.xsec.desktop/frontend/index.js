@@ -1,533 +1,137 @@
-function createBinaryApi(host) {
-  return {
-    importSample: params => host.request("xsec.binary.sample.import", params),
-    samples: params => host.request("xsec.binary.samples.list", params),
-    sample: params => host.request("xsec.binary.sample.info", params),
-    start: params => host.request("xsec.binary.analysis.start", params),
-    job: params => host.request("xsec.binary.jobs.get", params),
-    functions: params => host.request("xsec.binary.functions.list", params),
-    strings: params => host.request("xsec.binary.strings.list", params),
-    imports: params => host.request("xsec.binary.imports.list", params),
-    disassemble: params => host.request("xsec.binary.disassemble", params),
-    cfg: params => host.request("xsec.binary.cfg", params),
-    references: params => host.request("xsec.binary.references.list", params),
-    decompile: params => host.request("xsec.binary.decompile", params),
-    annotate: params => host.request("xsec.binary.annotation.upsert", params),
-    evidence: params => host.request("xsec.binary.evidence.create", params),
-    debugLaunch: params => host.request("xsec.binary.debug.launch", params),
-    debugAttach: params => host.request("xsec.binary.debug.attach", params),
-    debugControl: params => host.request("xsec.binary.debug.control", params),
-    debugSnapshot: params => host.request("xsec.binary.debug.snapshot", params),
-    debugWrite: params => host.request("xsec.binary.debug.write", params),
-    patchDraft: params => host.request("xsec.binary.patch.draft", params),
-    patchExport: params => host.request("xsec.binary.patch.export", params),
-    signConfigure: params => host.request("xsec.binary.sign.configure", params),
-  };
+"use strict";var __xsecReverseWorkbenchFrontend=(()=>{var __defProp=Object.defineProperty;var __getOwnPropDesc=Object.getOwnPropertyDescriptor;var __getOwnPropNames=Object.getOwnPropertyNames;var __hasOwnProp=Object.prototype.hasOwnProperty;var __export=(target,all)=>{for(var name in all)__defProp(target,name,{get:all[name],enumerable:!0})},__copyProps=(to,from,except,desc)=>{if(from&&typeof from=="object"||typeof from=="function")for(let key of __getOwnPropNames(from))!__hasOwnProp.call(to,key)&&key!==except&&__defProp(to,key,{get:()=>from[key],enumerable:!(desc=__getOwnPropDesc(from,key))||desc.enumerable});return to};var __toCommonJS=mod=>__copyProps(__defProp({},"__esModule",{value:!0}),mod);var entrypoint_exports={};__export(entrypoint_exports,{activate:()=>activate});var n,l,u,t,i,r,o,e,f,c,s,a,h,p={},v=[],y=/acit|ex(?:s|g|n|p|$)|rph|grid|ows|mnc|ntw|ine[ch]|zoo|^ord|itera/i,w=Array.isArray;function d(n2,l3){for(var u4 in l3)n2[u4]=l3[u4];return n2}function g(n2){n2&&n2.parentNode&&n2.parentNode.removeChild(n2)}function _(l3,u4,t3){var i4,r3,o3,e3={};for(o3 in u4)o3=="key"?i4=u4[o3]:o3=="ref"?r3=u4[o3]:e3[o3]=u4[o3];if(arguments.length>2&&(e3.children=arguments.length>3?n.call(arguments,2):t3),typeof l3=="function"&&l3.defaultProps!=null)for(o3 in l3.defaultProps)e3[o3]===void 0&&(e3[o3]=l3.defaultProps[o3]);return m(l3,e3,i4,r3,null)}function m(n2,t3,i4,r3,o3){var e3={type:n2,props:t3,key:i4,ref:r3,__k:null,__:null,__b:0,__e:null,__c:null,constructor:void 0,__v:o3??++u,__i:-1,__u:0};return o3==null&&l.vnode!=null&&l.vnode(e3),e3}function k(n2){return n2.children}function x(n2,l3){this.props=n2,this.context=l3}function S(n2,l3){if(l3==null)return n2.__?S(n2.__,n2.__i+1):null;for(var u4;l3<n2.__k.length;l3++)if((u4=n2.__k[l3])!=null&&u4.__e!=null)return u4.__e;return typeof n2.type=="function"?S(n2):null}function C(n2){var l3,u4;if((n2=n2.__)!=null&&n2.__c!=null){for(n2.__e=n2.__c.base=null,l3=0;l3<n2.__k.length;l3++)if((u4=n2.__k[l3])!=null&&u4.__e!=null){n2.__e=n2.__c.base=u4.__e;break}return C(n2)}}function M(n2){(!n2.__d&&(n2.__d=!0)&&i.push(n2)&&!$.__r++||r!=l.debounceRendering)&&((r=l.debounceRendering)||o)($)}function $(){for(var n2,u4,t3,r3,o3,f4,c3,s3=1;i.length;)i.length>s3&&i.sort(e),n2=i.shift(),s3=i.length,n2.__d&&(t3=void 0,r3=void 0,o3=(r3=(u4=n2).__v).__e,f4=[],c3=[],u4.__P&&((t3=d({},r3)).__v=r3.__v+1,l.vnode&&l.vnode(t3),O(u4.__P,t3,r3,u4.__n,u4.__P.namespaceURI,32&r3.__u?[o3]:null,f4,o3??S(r3),!!(32&r3.__u),c3),t3.__v=r3.__v,t3.__.__k[t3.__i]=t3,N(f4,t3,c3),r3.__e=r3.__=null,t3.__e!=o3&&C(t3)));$.__r=0}function I(n2,l3,u4,t3,i4,r3,o3,e3,f4,c3,s3){var a3,h3,y3,w3,d3,g2,_2,m3=t3&&t3.__k||v,b=l3.length;for(f4=P(u4,l3,m3,f4,b),a3=0;a3<b;a3++)(y3=u4.__k[a3])!=null&&(h3=y3.__i==-1?p:m3[y3.__i]||p,y3.__i=a3,g2=O(n2,y3,h3,i4,r3,o3,e3,f4,c3,s3),w3=y3.__e,y3.ref&&h3.ref!=y3.ref&&(h3.ref&&B(h3.ref,null,y3),s3.push(y3.ref,y3.__c||w3,y3)),d3==null&&w3!=null&&(d3=w3),(_2=!!(4&y3.__u))||h3.__k===y3.__k?f4=A(y3,f4,n2,_2):typeof y3.type=="function"&&g2!==void 0?f4=g2:w3&&(f4=w3.nextSibling),y3.__u&=-7);return u4.__e=d3,f4}function P(n2,l3,u4,t3,i4){var r3,o3,e3,f4,c3,s3=u4.length,a3=s3,h3=0;for(n2.__k=new Array(i4),r3=0;r3<i4;r3++)(o3=l3[r3])!=null&&typeof o3!="boolean"&&typeof o3!="function"?(f4=r3+h3,(o3=n2.__k[r3]=typeof o3=="string"||typeof o3=="number"||typeof o3=="bigint"||o3.constructor==String?m(null,o3,null,null,null):w(o3)?m(k,{children:o3},null,null,null):o3.constructor==null&&o3.__b>0?m(o3.type,o3.props,o3.key,o3.ref?o3.ref:null,o3.__v):o3).__=n2,o3.__b=n2.__b+1,e3=null,(c3=o3.__i=L(o3,u4,f4,a3))!=-1&&(a3--,(e3=u4[c3])&&(e3.__u|=2)),e3==null||e3.__v==null?(c3==-1&&(i4>s3?h3--:i4<s3&&h3++),typeof o3.type!="function"&&(o3.__u|=4)):c3!=f4&&(c3==f4-1?h3--:c3==f4+1?h3++:(c3>f4?h3--:h3++,o3.__u|=4))):n2.__k[r3]=null;if(a3)for(r3=0;r3<s3;r3++)(e3=u4[r3])!=null&&(2&e3.__u)==0&&(e3.__e==t3&&(t3=S(e3)),D(e3,e3));return t3}function A(n2,l3,u4,t3){var i4,r3;if(typeof n2.type=="function"){for(i4=n2.__k,r3=0;i4&&r3<i4.length;r3++)i4[r3]&&(i4[r3].__=n2,l3=A(i4[r3],l3,u4,t3));return l3}n2.__e!=l3&&(t3&&(l3&&n2.type&&!l3.parentNode&&(l3=S(n2)),u4.insertBefore(n2.__e,l3||null)),l3=n2.__e);do l3=l3&&l3.nextSibling;while(l3!=null&&l3.nodeType==8);return l3}function L(n2,l3,u4,t3){var i4,r3,o3,e3=n2.key,f4=n2.type,c3=l3[u4],s3=c3!=null&&(2&c3.__u)==0;if(c3===null&&n2.key==null||s3&&e3==c3.key&&f4==c3.type)return u4;if(t3>(s3?1:0)){for(i4=u4-1,r3=u4+1;i4>=0||r3<l3.length;)if((c3=l3[o3=i4>=0?i4--:r3++])!=null&&(2&c3.__u)==0&&e3==c3.key&&f4==c3.type)return o3}return-1}function T(n2,l3,u4){l3[0]=="-"?n2.setProperty(l3,u4??""):n2[l3]=u4==null?"":typeof u4!="number"||y.test(l3)?u4:u4+"px"}function j(n2,l3,u4,t3,i4){var r3,o3;n:if(l3=="style")if(typeof u4=="string")n2.style.cssText=u4;else{if(typeof t3=="string"&&(n2.style.cssText=t3=""),t3)for(l3 in t3)u4&&l3 in u4||T(n2.style,l3,"");if(u4)for(l3 in u4)t3&&u4[l3]==t3[l3]||T(n2.style,l3,u4[l3])}else if(l3[0]=="o"&&l3[1]=="n")r3=l3!=(l3=l3.replace(f,"$1")),o3=l3.toLowerCase(),l3=o3 in n2||l3=="onFocusOut"||l3=="onFocusIn"?o3.slice(2):l3.slice(2),n2.l||(n2.l={}),n2.l[l3+r3]=u4,u4?t3?u4.u=t3.u:(u4.u=c,n2.addEventListener(l3,r3?a:s,r3)):n2.removeEventListener(l3,r3?a:s,r3);else{if(i4=="http://www.w3.org/2000/svg")l3=l3.replace(/xlink(H|:h)/,"h").replace(/sName$/,"s");else if(l3!="width"&&l3!="height"&&l3!="href"&&l3!="list"&&l3!="form"&&l3!="tabIndex"&&l3!="download"&&l3!="rowSpan"&&l3!="colSpan"&&l3!="role"&&l3!="popover"&&l3 in n2)try{n2[l3]=u4??"";break n}catch{}typeof u4=="function"||(u4==null||u4===!1&&l3[4]!="-"?n2.removeAttribute(l3):n2.setAttribute(l3,l3=="popover"&&u4==1?"":u4))}}function F(n2){return function(u4){if(this.l){var t3=this.l[u4.type+n2];if(u4.t==null)u4.t=c++;else if(u4.t<t3.u)return;return t3(l.event?l.event(u4):u4)}}}function O(n2,u4,t3,i4,r3,o3,e3,f4,c3,s3){var a3,h3,p3,v3,y3,_2,m3,b,S2,C3,M2,$2,P2,A2,H,L2,T3,j3=u4.type;if(u4.constructor!=null)return null;128&t3.__u&&(c3=!!(32&t3.__u),o3=[f4=u4.__e=t3.__e]),(a3=l.__b)&&a3(u4);n:if(typeof j3=="function")try{if(b=u4.props,S2="prototype"in j3&&j3.prototype.render,C3=(a3=j3.contextType)&&i4[a3.__c],M2=a3?C3?C3.props.value:a3.__:i4,t3.__c?m3=(h3=u4.__c=t3.__c).__=h3.__E:(S2?u4.__c=h3=new j3(b,M2):(u4.__c=h3=new x(b,M2),h3.constructor=j3,h3.render=E),C3&&C3.sub(h3),h3.props=b,h3.state||(h3.state={}),h3.context=M2,h3.__n=i4,p3=h3.__d=!0,h3.__h=[],h3._sb=[]),S2&&h3.__s==null&&(h3.__s=h3.state),S2&&j3.getDerivedStateFromProps!=null&&(h3.__s==h3.state&&(h3.__s=d({},h3.__s)),d(h3.__s,j3.getDerivedStateFromProps(b,h3.__s))),v3=h3.props,y3=h3.state,h3.__v=u4,p3)S2&&j3.getDerivedStateFromProps==null&&h3.componentWillMount!=null&&h3.componentWillMount(),S2&&h3.componentDidMount!=null&&h3.__h.push(h3.componentDidMount);else{if(S2&&j3.getDerivedStateFromProps==null&&b!==v3&&h3.componentWillReceiveProps!=null&&h3.componentWillReceiveProps(b,M2),!h3.__e&&h3.shouldComponentUpdate!=null&&h3.shouldComponentUpdate(b,h3.__s,M2)===!1||u4.__v==t3.__v){for(u4.__v!=t3.__v&&(h3.props=b,h3.state=h3.__s,h3.__d=!1),u4.__e=t3.__e,u4.__k=t3.__k,u4.__k.some(function(n3){n3&&(n3.__=u4)}),$2=0;$2<h3._sb.length;$2++)h3.__h.push(h3._sb[$2]);h3._sb=[],h3.__h.length&&e3.push(h3);break n}h3.componentWillUpdate!=null&&h3.componentWillUpdate(b,h3.__s,M2),S2&&h3.componentDidUpdate!=null&&h3.__h.push(function(){h3.componentDidUpdate(v3,y3,_2)})}if(h3.context=M2,h3.props=b,h3.__P=n2,h3.__e=!1,P2=l.__r,A2=0,S2){for(h3.state=h3.__s,h3.__d=!1,P2&&P2(u4),a3=h3.render(h3.props,h3.state,h3.context),H=0;H<h3._sb.length;H++)h3.__h.push(h3._sb[H]);h3._sb=[]}else do h3.__d=!1,P2&&P2(u4),a3=h3.render(h3.props,h3.state,h3.context),h3.state=h3.__s;while(h3.__d&&++A2<25);h3.state=h3.__s,h3.getChildContext!=null&&(i4=d(d({},i4),h3.getChildContext())),S2&&!p3&&h3.getSnapshotBeforeUpdate!=null&&(_2=h3.getSnapshotBeforeUpdate(v3,y3)),L2=a3,a3!=null&&a3.type===k&&a3.key==null&&(L2=V(a3.props.children)),f4=I(n2,w(L2)?L2:[L2],u4,t3,i4,r3,o3,e3,f4,c3,s3),h3.base=u4.__e,u4.__u&=-161,h3.__h.length&&e3.push(h3),m3&&(h3.__E=h3.__=null)}catch(n3){if(u4.__v=null,c3||o3!=null)if(n3.then){for(u4.__u|=c3?160:128;f4&&f4.nodeType==8&&f4.nextSibling;)f4=f4.nextSibling;o3[o3.indexOf(f4)]=null,u4.__e=f4}else{for(T3=o3.length;T3--;)g(o3[T3]);z(u4)}else u4.__e=t3.__e,u4.__k=t3.__k,n3.then||z(u4);l.__e(n3,u4,t3)}else o3==null&&u4.__v==t3.__v?(u4.__k=t3.__k,u4.__e=t3.__e):f4=u4.__e=q(t3.__e,u4,t3,i4,r3,o3,e3,c3,s3);return(a3=l.diffed)&&a3(u4),128&u4.__u?void 0:f4}function z(n2){n2&&n2.__c&&(n2.__c.__e=!0),n2&&n2.__k&&n2.__k.forEach(z)}function N(n2,u4,t3){for(var i4=0;i4<t3.length;i4++)B(t3[i4],t3[++i4],t3[++i4]);l.__c&&l.__c(u4,n2),n2.some(function(u5){try{n2=u5.__h,u5.__h=[],n2.some(function(n3){n3.call(u5)})}catch(n3){l.__e(n3,u5.__v)}})}function V(n2){return typeof n2!="object"||n2==null||n2.__b&&n2.__b>0?n2:w(n2)?n2.map(V):d({},n2)}function q(u4,t3,i4,r3,o3,e3,f4,c3,s3){var a3,h3,v3,y3,d3,_2,m3,b=i4.props,k3=t3.props,x2=t3.type;if(x2=="svg"?o3="http://www.w3.org/2000/svg":x2=="math"?o3="http://www.w3.org/1998/Math/MathML":o3||(o3="http://www.w3.org/1999/xhtml"),e3!=null){for(a3=0;a3<e3.length;a3++)if((d3=e3[a3])&&"setAttribute"in d3==!!x2&&(x2?d3.localName==x2:d3.nodeType==3)){u4=d3,e3[a3]=null;break}}if(u4==null){if(x2==null)return document.createTextNode(k3);u4=document.createElementNS(o3,x2,k3.is&&k3),c3&&(l.__m&&l.__m(t3,e3),c3=!1),e3=null}if(x2==null)b===k3||c3&&u4.data==k3||(u4.data=k3);else{if(e3=e3&&n.call(u4.childNodes),b=i4.props||p,!c3&&e3!=null)for(b={},a3=0;a3<u4.attributes.length;a3++)b[(d3=u4.attributes[a3]).name]=d3.value;for(a3 in b)if(d3=b[a3],a3!="children"){if(a3=="dangerouslySetInnerHTML")v3=d3;else if(!(a3 in k3)){if(a3=="value"&&"defaultValue"in k3||a3=="checked"&&"defaultChecked"in k3)continue;j(u4,a3,null,d3,o3)}}for(a3 in k3)d3=k3[a3],a3=="children"?y3=d3:a3=="dangerouslySetInnerHTML"?h3=d3:a3=="value"?_2=d3:a3=="checked"?m3=d3:c3&&typeof d3!="function"||b[a3]===d3||j(u4,a3,d3,b[a3],o3);if(h3)c3||v3&&(h3.__html==v3.__html||h3.__html==u4.innerHTML)||(u4.innerHTML=h3.__html),t3.__k=[];else if(v3&&(u4.innerHTML=""),I(t3.type=="template"?u4.content:u4,w(y3)?y3:[y3],t3,i4,r3,x2=="foreignObject"?"http://www.w3.org/1999/xhtml":o3,e3,f4,e3?e3[0]:i4.__k&&S(i4,0),c3,s3),e3!=null)for(a3=e3.length;a3--;)g(e3[a3]);c3||(a3="value",x2=="progress"&&_2==null?u4.removeAttribute("value"):_2!=null&&(_2!==u4[a3]||x2=="progress"&&!_2||x2=="option"&&_2!=b[a3])&&j(u4,a3,_2,b[a3],o3),a3="checked",m3!=null&&m3!=u4[a3]&&j(u4,a3,m3,b[a3],o3))}return u4}function B(n2,u4,t3){try{if(typeof n2=="function"){var i4=typeof n2.__u=="function";i4&&n2.__u(),i4&&u4==null||(n2.__u=n2(u4))}else n2.current=u4}catch(n3){l.__e(n3,t3)}}function D(n2,u4,t3){var i4,r3;if(l.unmount&&l.unmount(n2),(i4=n2.ref)&&(i4.current&&i4.current!=n2.__e||B(i4,null,u4)),(i4=n2.__c)!=null){if(i4.componentWillUnmount)try{i4.componentWillUnmount()}catch(n3){l.__e(n3,u4)}i4.base=i4.__P=null}if(i4=n2.__k)for(r3=0;r3<i4.length;r3++)i4[r3]&&D(i4[r3],u4,t3||typeof n2.type!="function");t3||g(n2.__e),n2.__c=n2.__=n2.__e=void 0}function E(n2,l3,u4){return this.constructor(n2,u4)}function G(u4,t3,i4){var r3,o3,e3,f4;t3==document&&(t3=document.documentElement),l.__&&l.__(u4,t3),o3=(r3=typeof i4=="function")?null:i4&&i4.__k||t3.__k,e3=[],f4=[],O(t3,u4=(!r3&&i4||t3).__k=_(k,null,[u4]),o3||p,p,t3.namespaceURI,!r3&&i4?[i4]:o3?null:t3.firstChild?n.call(t3.childNodes):null,e3,!r3&&i4?i4:o3?o3.__e:t3.firstChild,r3,f4),N(e3,u4,f4)}n=v.slice,l={__e:function(n2,l3,u4,t3){for(var i4,r3,o3;l3=l3.__;)if((i4=l3.__c)&&!i4.__)try{if((r3=i4.constructor)&&r3.getDerivedStateFromError!=null&&(i4.setState(r3.getDerivedStateFromError(n2)),o3=i4.__d),i4.componentDidCatch!=null&&(i4.componentDidCatch(n2,t3||{}),o3=i4.__d),o3)return i4.__E=i4}catch(l4){n2=l4}throw n2}},u=0,t=function(n2){return n2!=null&&n2.constructor==null},x.prototype.setState=function(n2,l3){var u4;u4=this.__s!=null&&this.__s!=this.state?this.__s:this.__s=d({},this.state),typeof n2=="function"&&(n2=n2(d({},u4),this.props)),n2&&d(u4,n2),n2!=null&&this.__v&&(l3&&this._sb.push(l3),M(this))},x.prototype.forceUpdate=function(n2){this.__v&&(this.__e=!0,n2&&this.__h.push(n2),M(this))},x.prototype.render=k,i=[],o=typeof Promise=="function"?Promise.prototype.then.bind(Promise.resolve()):setTimeout,e=function(n2,l3){return n2.__v.__b-l3.__v.__b},$.__r=0,f=/(PointerCapture)$|Capture$/i,c=0,s=F(!1),a=F(!0),h=0;var t2,r2,u2,i2,o2=0,f2=[],c2=l,e2=c2.__b,a2=c2.__r,v2=c2.diffed,l2=c2.__c,m2=c2.unmount,s2=c2.__;function p2(n2,t3){c2.__h&&c2.__h(r2,n2,o2||t3),o2=0;var u4=r2.__H||(r2.__H={__:[],__h:[]});return n2>=u4.__.length&&u4.__.push({}),u4.__[n2]}function d2(n2){return o2=1,h2(D2,n2)}function h2(n2,u4,i4){var o3=p2(t2++,2);if(o3.t=n2,!o3.__c&&(o3.__=[i4?i4(u4):D2(void 0,u4),function(n3){var t3=o3.__N?o3.__N[0]:o3.__[0],r3=o3.t(t3,n3);t3!==r3&&(o3.__N=[r3,o3.__[1]],o3.__c.setState({}))}],o3.__c=r2,!r2.__f)){var f4=function(n3,t3,r3){if(!o3.__c.__H)return!0;var u5=o3.__c.__H.__.filter(function(n4){return!!n4.__c});if(u5.every(function(n4){return!n4.__N}))return!c3||c3.call(this,n3,t3,r3);var i5=o3.__c.props!==n3;return u5.forEach(function(n4){if(n4.__N){var t4=n4.__[0];n4.__=n4.__N,n4.__N=void 0,t4!==n4.__[0]&&(i5=!0)}}),c3&&c3.call(this,n3,t3,r3)||i5};r2.__f=!0;var c3=r2.shouldComponentUpdate,e3=r2.componentWillUpdate;r2.componentWillUpdate=function(n3,t3,r3){if(this.__e){var u5=c3;c3=void 0,f4(n3,t3,r3),c3=u5}e3&&e3.call(this,n3,t3,r3)},r2.shouldComponentUpdate=f4}return o3.__N||o3.__}function y2(n2,u4){var i4=p2(t2++,3);!c2.__s&&C2(i4.__H,u4)&&(i4.__=n2,i4.u=u4,r2.__H.__h.push(i4))}function T2(n2,r3){var u4=p2(t2++,7);return C2(u4.__H,r3)&&(u4.__=n2(),u4.__H=r3,u4.__h=n2),u4.__}function q2(n2,t3){return o2=8,T2(function(){return n2},t3)}function j2(){for(var n2;n2=f2.shift();)if(n2.__P&&n2.__H)try{n2.__H.__h.forEach(z2),n2.__H.__h.forEach(B2),n2.__H.__h=[]}catch(t3){n2.__H.__h=[],c2.__e(t3,n2.__v)}}c2.__b=function(n2){r2=null,e2&&e2(n2)},c2.__=function(n2,t3){n2&&t3.__k&&t3.__k.__m&&(n2.__m=t3.__k.__m),s2&&s2(n2,t3)},c2.__r=function(n2){a2&&a2(n2),t2=0;var i4=(r2=n2.__c).__H;i4&&(u2===r2?(i4.__h=[],r2.__h=[],i4.__.forEach(function(n3){n3.__N&&(n3.__=n3.__N),n3.u=n3.__N=void 0})):(i4.__h.forEach(z2),i4.__h.forEach(B2),i4.__h=[],t2=0)),u2=r2},c2.diffed=function(n2){v2&&v2(n2);var t3=n2.__c;t3&&t3.__H&&(t3.__H.__h.length&&(f2.push(t3)!==1&&i2===c2.requestAnimationFrame||((i2=c2.requestAnimationFrame)||w2)(j2)),t3.__H.__.forEach(function(n3){n3.u&&(n3.__H=n3.u),n3.u=void 0})),u2=r2=null},c2.__c=function(n2,t3){t3.some(function(n3){try{n3.__h.forEach(z2),n3.__h=n3.__h.filter(function(n4){return!n4.__||B2(n4)})}catch(r3){t3.some(function(n4){n4.__h&&(n4.__h=[])}),t3=[],c2.__e(r3,n3.__v)}}),l2&&l2(n2,t3)},c2.unmount=function(n2){m2&&m2(n2);var t3,r3=n2.__c;r3&&r3.__H&&(r3.__H.__.forEach(function(n3){try{z2(n3)}catch(n4){t3=n4}}),r3.__H=void 0,t3&&c2.__e(t3,r3.__v))};var k2=typeof requestAnimationFrame=="function";function w2(n2){var t3,r3=function(){clearTimeout(u4),k2&&cancelAnimationFrame(t3),setTimeout(n2)},u4=setTimeout(r3,35);k2&&(t3=requestAnimationFrame(r3))}function z2(n2){var t3=r2,u4=n2.__c;typeof u4=="function"&&(n2.__c=void 0,u4()),r2=t3}function B2(n2){var t3=r2;n2.__c=n2.__(),r2=t3}function C2(n2,t3){return!n2||n2.length!==t3.length||t3.some(function(t4,r3){return t4!==n2[r3]})}function D2(n2,t3){return typeof t3=="function"?t3(n2):t3}async function loggedAction(event,context,action){console.info(`${event}.started`,context);try{let result=await action();return console.info(`${event}.completed`,context),result}catch(error){throw console.error(`${event}.failed`,{...context,message:error instanceof Error?error.message:String(error)}),error}}var SETTINGS_CONFIG_KEY="rea.settings";function unwrapMCPResult(raw){if(!raw||typeof raw!="object")throw new Error("MCP 返回内容为空或格式无效");let envelope=raw;if(envelope.isError)throw new Error(extractErrorText(envelope));if(envelope.structuredContent!==void 0)return envelope.structuredContent;if(Array.isArray(envelope.content)){let textItem=envelope.content.find(item=>typeof item?.text=="string");if(textItem?.text)return JSON.parse(textItem.text)}return raw}function extractErrorText(envelope){if(Array.isArray(envelope.content)){let msg=envelope.content.map(item=>item?.text).filter(t3=>!!(t3&&t3.trim())).join(`
+`);if(msg)return msg}return"REA 工具调用返回失败状态"}async function loadSavedSettings(host){let res=await host.request("host.config.get",{key:SETTINGS_CONFIG_KEY});if(!res||res.value===null||res.value===void 0)return{};if(typeof res.value!="object"||Array.isArray(res.value))throw new Error("插件配置 rea.settings 格式损坏");return res.value}async function saveSettings(host,cfg){await loggedAction("rea.settings.save",{hasNodePath:!!cfg.nodePath},async()=>{await host.request("host.config.set",{key:SETTINGS_CONFIG_KEY,value:cfg})})}async function syncConfigToSidecar(host,cfg){let raw=await host.request("xsec.rea.config.sync",{config:cfg});return unwrapMCPResult(raw)}async function fetchOverview(host,limit=30){let raw=await host.request("xsec.rea.session.overview",{limit});return unwrapMCPResult(raw)}async function checkRuntimeStatus(host,checkLatest){return loggedAction("rea.runtime.status",{checkLatest},async()=>{let raw=await host.request("xsec.rea.runtime.status",{checkLatest});return unwrapMCPResult(raw)})}async function manageRuntime(host,action,version){return loggedAction("rea.runtime.manage",{action,version},async()=>{let params={action};version&&version.trim()&&(params.version=version.trim());let raw=await host.request("xsec.rea.runtime.manage",params);return unwrapMCPResult(raw)})}async function runDoctor(host,provider){return loggedAction("rea.doctor",{provider},async()=>{let params={};provider&&provider.trim()&&(params.provider=provider.trim());let raw=await host.request("xsec.rea.doctor",params);return unwrapMCPResult(raw)})}async function fetchEvidenceDetail(host,recordId){let raw=await host.request("xsec.rea.evidence.view",{recordId});return unwrapMCPResult(raw)}async function fetchUpstreamCatalog(host,filter){let params={};filter&&filter.trim()&&(params.filter=filter.trim());let raw=await host.request("xsec.rea.catalog.list",params);return unwrapMCPResult(raw)}async function sendPromptToAgent(host,text){let trimmed=text.trim();if(!trimmed)throw new Error("逆向任务描述不能为空");await loggedAction("rea.composer.launch",{length:trimmed.length},async()=>{await host.request("host.workspace.composer.insert",{kind:"text",text:trimmed})})}async function togglePanelMaximize(host,maximized){await host.request("host.workspace.panel.maximize",{maximized})}var REVERSE_INTENTS=[{id:"fullstack-feature",label:"全栈功能与算法还原",domain:"全栈通用",summary:"自动发现工作区或指定路径中的目标产物，还原核心功能逻辑与证据链",placeholder:"例如：分析当前项目里的客户端应用，找出登录鉴权与请求签名的完整实现",instruction:"请自主定位需要逆向的目标产物（无需让我手动上传/选文件），先确认 REA 环境与可用 Provider，再使用 rea_target_triage 与 rea_tool_call 分步还原核心功能实现，并输出带函数/模块位置与分析边界的 Evidence 结论。"},{id:"web-electron",label:"Electron / Web JS 解包溯源",domain:"桌面 / Web",summary:"自动定位 ASAR / Webpack / Vite / Rollup 产物，恢复源码结构与隐藏 API",placeholder:"例如：拆解目标 Electron 应用的 app.asar，列出主进程 IPC 接口与所有后端 API",instruction:"请自主查找目标 Electron 应用、ASAR 或前端 JS Bundle，使用 REA 的 JavaScript/Electron 分析工作流重建模块结构、提取 IPC/HTTP API 端点并梳理认证与敏感逻辑。"},{id:"mobile-app",label:"移动端 APK / IPA / 鸿蒙分析",domain:"Android / Apple / 鸿蒙",summary:"自动解析应用包、权限与证书清单，并追踪跨层 Native .so / Mach-O 边界",placeholder:"例如：分析目标 APK 的加固壳、权限清单以及加密相关的 JNI native 函数",instruction:"请自主定位目标 APK/IPA/App Bundle 或 HAP 包，利用 REA 梳理应用图谱、签名与清单权限，并追踪上层业务代码到 Native 动态库的调用边界。"},{id:"native-binary",label:"Native 二进制反编译与协议分析",domain:"PE / ELF / Mach-O",summary:"自动调用本机就绪的 IDA / Ghidra / Hopper 反编译目标并追踪关键函数",placeholder:"例如：反编译目标二进制文件，定位核心校验函数与网络通信协议格式",instruction:"请先检查 rea_doctor 中的可用原生反编译 Provider（优先使用本机已就绪的 IDA/Ghidra/Hopper），自动定位目标原生二进制，通过 rea_catalog_list 与 rea_tool_call 进行函数定位、反编译与交叉引用追踪。"},{id:"version-diff",label:"新旧版本补丁差异对比",domain:"Diff / 1-Day",summary:"对比两个构建版本的导出符号、函数行为或接口变更，快速定位补丁点",placeholder:"例如：对比 v1.2 和 v1.3 两个版本的核心模块，找出本次安全补丁修复的逻辑",instruction:"请自主定位待对比的两个版本产物，使用 rea_compare_targets 或 REA 对比工具生成结构化差异 Evidence，重点解释行为变化、安全修补点与潜在绕过面。"},{id:"env-diagnose",label:"本机逆向环境巡检与修复",domain:"环境诊断",summary:"检查 REA、Ghidra、IDA、Hopper、JADX、Frida 就绪状态并给出修复指引",placeholder:"例如：检查当前机器能不能分析 Android APK 和 macOS arm64 原生程序",instruction:"请调用 rea_runtime_status 与 rea_doctor 检查本机逆向工具链状态，汇总当前已就绪的逆向域与缺失项，并给出具体可执行的配置或安装建议。"}];function buildAgentLaunchPrompt(intent,userFocus,activeVersion){let focus=userFocus.trim(),lines=[`[逆向工作台 · ${intent.label}]`,intent.instruction];return focus&&lines.push(`本次重点目标：${focus}`),activeVersion?lines.push(`当前托管 REA 版本：rea-agents@${activeVersion}（请全程通过 REA 工具链执行并将结构化结果归档到逆向工作台）。`):lines.push("如 REA 运行时尚未安装，请先提示我在逆向工作台完成一键安装。"),lines.join(`
+`)}function buildEvidenceFollowUpPrompt(record){let parts=["[逆向工作台 · 基于证据深入分析]",`请基于已归档的逆向记录 \`${record.id}\`（工具：\`${record.tool}\`${record.target?`，目标：\`${record.target}\``:""}）继续深入分析。`];return record.reaEvidenceId?parts.push(`关联 REA evidence_id：\`${record.reaEvidenceId}\`，可直接使用 rea_evidence_view 分页查看详情或进一步调用 rea_tool_call 追查关键函数与调用链。`):parts.push("请先调用 rea_evidence_view 读取该记录的完整内容，再继续定位关键逻辑与潜在风险点。"),parts.join(`
+`)}var f3=0,i3=Array.isArray;function u3(e3,t3,n2,o3,i4,u4){t3||(t3={});var a3,c3,p3=t3;if("ref"in p3)for(c3 in p3={},t3)c3=="ref"?a3=t3[c3]:p3[c3]=t3[c3];var l3={type:e3,props:p3,key:n2,ref:a3,__k:null,__:null,__b:0,__e:null,__c:null,constructor:void 0,__v:--f3,__i:-1,__u:0,__source:i4,__self:u4};if(typeof e3=="function"&&(a3=e3.defaultProps))for(c3 in a3)p3[c3]===void 0&&(p3[c3]=a3[c3]);return l.vnode&&l.vnode(l3),l3}function EvidenceExplorer({host,records,onFollowUp}){let[selectedId,setSelectedId]=d2(records[0]?.id??""),[detail,setDetail]=d2(null),[loading,setLoading]=d2(!1),[error,setError]=d2(null);if(y2(()=>{if(records.length===0){setSelectedId(""),setDetail(null);return}records.some(r3=>r3.id===selectedId)||setSelectedId(records[0].id)},[records,selectedId]),y2(()=>{if(!selectedId)return;let active=!0;return setLoading(!0),setError(null),fetchEvidenceDetail(host,selectedId).then(res=>{active&&setDetail(res)}).catch(err=>{active&&setError(err instanceof Error?err.message:String(err))}).finally(()=>{active&&setLoading(!1)}),()=>{active=!1}},[host,selectedId]),records.length===0)return u3("section",{class:"rw-card",children:[u3("div",{class:"rw-card-title",children:u3("span",{children:"Agent 逆向证据与分析记录"})}),u3("p",{class:"rw-muted",children:"暂无分析记录。在上方选择快捷逆向场景发送给 Agent，或直接在对话中让 Agent 使用 REA 执行逆向，产生的结构化 Evidence 会自动汇总于此。"})]});let activeRecord=records.find(r3=>r3.id===selectedId)??records[0];return u3("section",{class:"rw-card",children:[u3("div",{class:"rw-card-title",children:[u3("span",{children:["Agent 逆向证据与分析记录（",records.length,"）"]}),activeRecord?u3("button",{type:"button",class:"rw-btn",onClick:()=>onFollowUp(buildEvidenceFollowUpPrompt(activeRecord)),children:"基于此证据继续追问 Agent"}):null]}),u3("div",{class:"rw-split",children:[u3("div",{class:"rw-list",children:records.map(rec=>u3("button",{type:"button",class:`rw-record ${rec.id===selectedId?"is-selected":""}`,onClick:()=>setSelectedId(rec.id),children:[u3("div",{class:"rw-intent-head",children:[u3("span",{class:"rw-mono",children:rec.tool}),u3("span",{class:`rw-badge ${rec.status==="error"?"is-err":"is-ok"}`,children:rec.status})]}),rec.target?u3("span",{class:"rw-mono",children:rec.target}):null,u3("span",{class:"rw-muted",children:rec.summary}),u3("span",{class:"rw-muted",children:[rec.reaVersion?`REA v${rec.reaVersion} · `:"",formatTimestamp(rec.createdAt)]})]},rec.id))}),u3("div",{children:[loading?u3("p",{class:"rw-muted",children:"正在加载结构化 Evidence…"}):null,error?u3("div",{class:"rw-notice is-error",children:error}):null,!loading&&!error&&detail?u3("pre",{class:"rw-pre",children:JSON.stringify(detail.payload??detail.view??detail,null,2)}):null]})]})]})}function formatTimestamp(raw){let date=new Date(raw);return Number.isNaN(date.getTime())?raw:date.toLocaleString()}function IntentLaunchpad({activeVersion,disabled,onLaunch}){let[selectedId,setSelectedId]=d2(REVERSE_INTENTS[0].id),[focus,setFocus]=d2(""),[sending,setSending]=d2(!1),selected=REVERSE_INTENTS.find(item=>item.id===selectedId)??REVERSE_INTENTS[0],handleSubmit=async()=>{setSending(!0);try{let prompt=buildAgentLaunchPrompt(selected,focus,activeVersion);await onLaunch(prompt)}finally{setSending(!1)}};return u3("section",{class:"rw-card",children:[u3("div",{class:"rw-card-title",children:[u3("span",{children:"快捷发起全栈逆向（由 Agent 全权接管目标定位与执行）"}),u3("span",{class:"rw-badge",children:"无需手动选文件"})]}),u3("p",{class:"rw-muted",children:"选择逆向场景并补充自然语言目标，一键填入当前会话输入框；Agent 会自动在工作区或本机定位目标产物并调用 REA 引擎完成分析。"}),u3("div",{class:"rw-intent-grid",children:REVERSE_INTENTS.map(item=>u3("button",{type:"button",class:`rw-intent-chip ${item.id===selected.id?"is-selected":""}`,onClick:()=>setSelectedId(item.id),children:[u3("div",{class:"rw-intent-head",children:[u3("span",{children:item.label}),u3("span",{class:"rw-intent-domain",children:item.domain})]}),u3("span",{class:"rw-intent-desc",children:item.summary})]},item.id))}),u3("textarea",{class:"rw-textarea",placeholder:selected.placeholder,value:focus,onInput:e3=>setFocus(e3.target.value)}),u3("div",{class:"rw-row",children:[u3("button",{type:"button",class:"rw-btn is-primary",disabled:disabled||sending,onClick:handleSubmit,children:sending?"正在填入会话…":"发送到 Agent 会话发起逆向"}),u3("span",{class:"rw-muted",children:["已选模板：",selected.label,"（",selected.domain,"）"]})]})]})}function ReadinessStrip({runtime,doctor,busy,maximized,onRefresh,onDoctor,onToggleMaximize}){let providers=doctor?.native_analysis?.available_providers??[],reaBadgeClass=runtime?.installed?"rw-badge is-ok":"rw-badge is-warn",nodeBadgeClass=runtime?.node.compatible?"rw-badge is-ok":"rw-badge is-err";return u3("header",{class:"rw-header",children:[u3("div",{class:"rw-title-group",children:[u3("h1",{class:"rw-title",children:"逆向工作台"}),u3("span",{class:reaBadgeClass,children:runtime?.installed?`REA v${runtime.activeVersion}`:"REA 未安装"}),runtime?.updateAvailable&&runtime.latestVersion?u3("span",{class:"rw-badge is-warn",children:["可更新至 v",runtime.latestVersion]}):null,runtime?u3("span",{class:nodeBadgeClass,children:runtime.node.compatible?`Node v${runtime.node.version} (${runtime.node.source})`:"Node 不兼容或缺失"}):null,providers.map(name=>u3("span",{class:"rw-badge is-ok",children:name},name))]}),u3("div",{class:"rw-actions",children:[u3("button",{class:"rw-btn",disabled:busy||!runtime?.installed,onClick:onDoctor,children:"环境诊断"}),u3("button",{class:"rw-btn",disabled:busy,onClick:onRefresh,children:"刷新"}),u3("button",{class:"rw-btn is-ghost",disabled:busy,onClick:onToggleMaximize,children:maximized?"退出专注":"专注"})]})]})}function RuntimePanel({runtime,doctor,catalog,busy,onCheckLatest,onInstallOrUpgrade,onSwitchVersion,onRollback,onInstallNode,onRunDoctor,onLoadCatalog}){let[targetVersion,setTargetVersion]=d2(""),node=runtime?.node,checks=doctor?.checks??[];return u3(k,{children:[u3("section",{class:"rw-card",children:[u3("div",{class:"rw-card-title",children:[u3("span",{children:"Node.js 运行时（按需检测与便携下载）"}),u3("span",{class:node?.compatible?"rw-badge is-ok":"rw-badge is-err",children:node?.compatible?`已就绪 v${node.version}`:"需要兼容 Node"})]}),u3("p",{class:"rw-muted",children:["要求：",node?.requirement??"^22.23.4 || ^24.22.1 || >=26.12.1","。优先使用本机已装或设置页指定的 Node；仅在缺失或不兼容时按需下载校验后的便携版至 PLUGIN_DATA。"]}),node?.nodePath?u3("div",{class:"rw-mono",children:["当前路径：",node.nodePath]}):null,node?.error?u3("div",{class:"rw-notice is-error",children:node.error}):null,u3("div",{class:"rw-row",children:u3("button",{type:"button",class:"rw-btn",disabled:busy,onClick:()=>onInstallNode(),children:"按需下载便携 Node.js（SHA-256 校验）"})})]}),u3("section",{class:"rw-card",children:[u3("div",{class:"rw-card-title",children:[u3("span",{children:"REA 引擎版本管理（rea-agents，独立托管于 PLUGIN_DATA）"}),u3("span",{class:runtime?.installed?"rw-badge is-ok":"rw-badge is-warn",children:runtime?.installed?`当前 v${runtime.activeVersion}`:"尚未安装"})]}),u3("p",{class:"rw-muted",children:"插件与 REA 完全解耦。升级 REA 后，Agent 通过实时目录透传立即解锁上游新增逆向工具，无需重新打包安装插件。"}),u3("div",{class:"rw-row",children:[u3("input",{class:"rw-input rw-grow",placeholder:"留空安装最新版，或指定精确版本如 7.1.0",value:targetVersion,onInput:e3=>setTargetVersion(e3.target.value)}),u3("button",{type:"button",class:"rw-btn is-primary",disabled:busy||!node?.compatible,onClick:()=>onInstallOrUpgrade(targetVersion||void 0),children:runtime?.installed?"安装 / 更新 REA":"一键安装 REA"}),u3("button",{type:"button",class:"rw-btn",disabled:busy,onClick:onCheckLatest,children:"检查最新版"}),runtime?.previousVersion?u3("button",{type:"button",class:"rw-btn",disabled:busy,onClick:onRollback,children:["回滚至 v",runtime.previousVersion]}):null]}),runtime?.latestVersion?u3("p",{class:"rw-muted",children:["npm 最新发布版本：v",runtime.latestVersion,runtime.updateAvailable?"（发现新版本）":"（已是最新）"]}):null,runtime&&runtime.installedVersions.length>0?u3("div",{class:"rw-row",children:[u3("span",{class:"rw-muted",children:"本地已缓存版本："}),runtime.installedVersions.map(ver=>u3("button",{type:"button",class:`rw-btn ${ver===runtime.activeVersion?"is-primary":""}`,disabled:busy||ver===runtime.activeVersion,onClick:()=>onSwitchVersion(ver),children:["v",ver]},ver))]}):null]}),u3("section",{class:"rw-card",children:[u3("div",{class:"rw-card-title",children:[u3("span",{children:"本地逆向工具链诊断与上游工具目录"}),u3("div",{class:"rw-actions",children:[u3("button",{type:"button",class:"rw-btn",disabled:busy||!runtime?.installed,onClick:onRunDoctor,children:"运行 rea doctor"}),u3("button",{type:"button",class:"rw-btn",disabled:busy||!runtime?.installed,onClick:onLoadCatalog,children:"查看上游 REA 工具目录"})]})]}),checks.length>0?u3("div",{class:"rw-list",children:checks.slice(0,20).map((chk,idx)=>u3("div",{class:"rw-record",children:[u3("div",{class:"rw-intent-head",children:[u3("span",{class:"rw-mono",children:chk.name??"check"}),u3("span",{class:`rw-badge ${chk.status==="ok"||chk.status==="pass"?"is-ok":"is-warn"}`,children:chk.status??"unknown"})]}),chk.detail?u3("span",{class:"rw-muted",children:chk.detail}):null,chk.remediation?u3("span",{class:"rw-muted",children:["建议：",chk.remediation]}):null]},`${chk.name??idx}`))}):u3("p",{class:"rw-muted",children:"点击“运行 rea doctor”检测 Ghidra、IDA、Hopper、JADX、Frida 等本机 Provider 就绪度。"}),catalog?u3("div",{children:[u3("p",{class:"rw-muted",children:["当前 rea-agents@",catalog.reaVersion," 实时暴露 ",catalog.count," 个上游 MCP 工具："]}),u3("pre",{class:"rw-pre",children:catalog.tools.map(t3=>`${t3.name}${t3.description?` — ${t3.description}`:""}`).join(`
+`)})]}):null]})]})}function ReverseWorkbench({host}){let[overview,setOverview]=d2(null),[catalog,setCatalog]=d2(null),[tab,setTab]=d2("launchpad"),[busy,setBusy]=d2(!0),[maximized,setMaximized]=d2(!1),[notice,setNotice]=d2(null),refresh=q2(async()=>{setBusy(!0),setNotice(null);try{let saved=await loadSavedSettings(host);Object.keys(saved).length>0&&await syncConfigToSidecar(host,saved);let next=await fetchOverview(host);setOverview(next),next.runtime.installed||setTab("runtime")}catch(err){setNotice({kind:"error",text:err instanceof Error?err.message:String(err)})}finally{setBusy(!1)}},[host]);y2(()=>{refresh()},[refresh]);let withBusy=async(successText,action)=>{setBusy(!0),setNotice(null);try{await action(),setNotice({kind:"ok",text:successText})}catch(err){setNotice({kind:"error",text:err instanceof Error?err.message:String(err)})}finally{setBusy(!1)}},handleLaunchPrompt=async prompt=>{setNotice(null);try{await sendPromptToAgent(host,prompt),setNotice({kind:"ok",text:"逆向指令已填入会话输入框，按回车发送即可由 Agent 全权接管逆向分析。"})}catch(err){setNotice({kind:"error",text:err instanceof Error?err.message:String(err)})}},handleToggleMax=async()=>{let next=!maximized;try{await togglePanelMaximize(host,next),setMaximized(next)}catch(err){setNotice({kind:"warn",text:err instanceof Error?err.message:String(err)})}},rt=overview?.runtime,doctorReport=overview?.latestDoctor?.report??null;return u3("div",{class:"rw-shell",children:[u3(ReadinessStrip,{runtime:rt,doctor:doctorReport,busy,maximized,onRefresh:()=>void refresh(),onDoctor:()=>void withBusy("REA 本地逆向环境诊断已完成。",async()=>{await runDoctor(host),setOverview(await fetchOverview(host))}),onToggleMaximize:()=>void handleToggleMax()}),u3("nav",{class:"rw-tabs",children:[u3("button",{type:"button",class:`rw-tab ${tab==="launchpad"?"is-active":""}`,onClick:()=>setTab("launchpad"),children:["快捷发起与证据（",overview?.records.length??0,"）"]}),u3("button",{type:"button",class:`rw-tab ${tab==="runtime"?"is-active":""}`,onClick:()=>setTab("runtime"),children:"REA 版本与环境"})]}),u3("main",{class:"rw-body",children:[notice?u3("div",{class:`rw-notice is-${notice.kind}`,children:notice.text}):null,tab==="launchpad"?u3(k,{children:[u3(IntentLaunchpad,{activeVersion:rt?.activeVersion,disabled:busy,onLaunch:handleLaunchPrompt}),u3(EvidenceExplorer,{host,records:overview?.records??[],onFollowUp:handleLaunchPrompt})]}):u3(RuntimePanel,{runtime:rt,doctor:doctorReport,catalog,busy,onCheckLatest:()=>withBusy("已查询 npm 最新 REA 版本。",async()=>{let res=await checkRuntimeStatus(host,!0);setOverview(prev=>prev&&{...prev,runtime:res.runtime})}),onInstallOrUpgrade:version=>withBusy("REA 运行时安装/更新完成。",async()=>{await manageRuntime(host,rt?.installed?"upgrade":"install",version),setOverview(await fetchOverview(host))}),onSwitchVersion:version=>withBusy(`已切换至 REA v${version}。`,async()=>{await manageRuntime(host,"switch",version),setOverview(await fetchOverview(host))}),onRollback:()=>withBusy("已回滚至上一 REA 版本。",async()=>{await manageRuntime(host,"rollback"),setOverview(await fetchOverview(host))}),onInstallNode:version=>withBusy("便携 Node.js 已校验下载并就绪。",async()=>{await manageRuntime(host,"install_node",version),setOverview(await fetchOverview(host))}),onRunDoctor:()=>withBusy("REA 本地环境诊断已刷新。",async()=>{await runDoctor(host),setOverview(await fetchOverview(host))}),onLoadCatalog:()=>withBusy("已拉取当前 REA 版本的实时上游 MCP 工具目录。",async()=>{setCatalog(await fetchUpstreamCatalog(host))})})]})]})}var RUNTIME_FIELDS=[{key:"nodePath",label:"自定义 Node.js 路径（可选）",placeholder:"留空自动探测本机或 PLUGIN_DATA 便携 Node (>=22.23.4)",hint:"保存后对下次打开或刷新逆向工作台生效。"},{key:"npmPath",label:"自定义 npm 路径（可选）",placeholder:"留空自动随 Node 目录探测",hint:"保存后对下次安装或更新 REA 版本生效。"},{key:"npmRegistry",label:"npm Registry 镜像地址（可选）",placeholder:"默认 https://registry.npmjs.org",hint:"国内网络可配置镜像源；保存后对下次安装/检查更新生效。"},{key:"nodeDistBaseUrl",label:"Node.js 便携包下载源（可选）",placeholder:"默认 https://nodejs.org/dist",hint:"仅按需下载便携 Node 时使用，仍执行 SHASUMS256 严格校验。"},{key:"pinnedReaVersion",label:"默认锁定 REA 版本（可选）",placeholder:"留空默认跟踪 npm latest，如 7.1.0",hint:"在工作台未显式输入版本点击安装/更新时生效。"},{key:"timeoutSeconds",label:"单次 REA 执行超时（秒）",placeholder:"默认 180（范围 15 - 1800）",hint:"保存后对下一次 REA CLI/MCP 调用生效。",numeric:!0}],TOOLCHAIN_FIELDS=[{key:"ghidraInstallDir",label:"GHIDRA_INSTALL_DIR（可选）",placeholder:"例如 /Applications/ghidra_12.2_PUBLIC",hint:"供 REA 桥接本机 Ghidra，保存后对下次分析生效。"},{key:"javaHome",label:"JAVA_HOME（可选）",placeholder:"供 Ghidra / JADX / Apktool 使用的 JDK 根目录",hint:"保存后对下次分析生效。"},{key:"idaPath",label:"REA_IDA_MCP_CONFIG（可选）",placeholder:"本机合法授权 IDA MCP 注册 JSON 文件路径",hint:"保存后对下次 IDA 原生反编译生效。"},{key:"hopperPath",label:"HOPPER_LAUNCHER_PATH（可选）",placeholder:"例如 /Applications/Hopper Disassembler v5.app/Contents/MacOS/hopper",hint:"保存后对下次 Hopper 反编译生效。"},{key:"jadxMcpJar",label:"REA_JADX_MCP_JAR（可选）",placeholder:"Android JADX MCP 桥接 JAR 绝对路径",hint:"保存后对下次 Android APK 分析生效。"}];function SettingsPage({host}){let[form,setForm]=d2({}),[loading,setLoading]=d2(!0),[saving,setSaving]=d2(!1),[notice,setNotice]=d2(null);y2(()=>{let active=!0;return loadSavedSettings(host).then(cfg=>{active&&setForm(cfg)}).catch(err=>{active&&setNotice({kind:"error",text:err instanceof Error?err.message:String(err)})}).finally(()=>{active&&setLoading(!1)}),()=>{active=!1}},[host]);let updateField=(spec,raw)=>{if(spec.numeric){let trimmed=raw.trim();setForm(prev=>({...prev,[spec.key]:trimmed===""?void 0:Number(trimmed)}));return}setForm(prev=>({...prev,[spec.key]:raw}))},handleSave=async()=>{setSaving(!0),setNotice(null);try{await saveSettings(host,form),setNotice({kind:"ok",text:"配置已保存，打开或刷新「逆向工作台」时将自动同步至 REA Bridge。"})}catch(err){setNotice({kind:"error",text:err instanceof Error?err.message:String(err)})}finally{setSaving(!1)}};return loading?u3("div",{class:"rw-body",children:u3("p",{class:"rw-muted",children:"正在读取逆向工作台配置…"})}):u3("div",{class:"rw-shell",children:u3("div",{class:"rw-body",children:[notice?u3("div",{class:`rw-notice is-${notice.kind}`,children:notice.text}):null,u3("section",{class:"rw-card",children:[u3("div",{class:"rw-card-title",children:u3("span",{children:"运行时与软件源配置"})}),u3("p",{class:"rw-muted",children:"用于控制 REA（rea-agents）与按需便携 Node.js 的安装源和超时参数；版本安装与更新请在「逆向工作台 → REA 版本与环境」中执行。"}),u3("div",{class:"rw-field-grid",children:RUNTIME_FIELDS.map(spec=>renderField(spec,form,updateField))})]}),u3("section",{class:"rw-card",children:[u3("div",{class:"rw-card-title",children:u3("span",{children:"本机专业逆向工具链路径（可选）"})}),u3("p",{class:"rw-muted",children:"在 xSec 隔离环境中显式透传给 REA 使用；仅配置你本机已合法授权并安装的逆向引擎路径。"}),u3("div",{class:"rw-field-grid",children:TOOLCHAIN_FIELDS.map(spec=>renderField(spec,form,updateField))})]}),u3("div",{class:"rw-row",children:u3("button",{type:"button",class:"rw-btn is-primary",disabled:saving,onClick:handleSave,children:saving?"保存中…":"保存配置"})})]})})}function renderField(spec,form,onChange){let rawVal=form[spec.key],strVal=rawVal==null?"":String(rawVal);return u3("div",{class:"rw-field",children:[u3("label",{children:spec.label}),u3("input",{class:"rw-input",type:spec.numeric?"number":"text",placeholder:spec.placeholder,value:strVal,onInput:e3=>onChange(spec,e3.target.value)}),u3("small",{children:spec.hint})]},spec.key)}var workbench_default=`:root {
+  color-scheme: light dark;
+  --d-canvas: #f7f7f8;
+  --d-surface: #ffffff;
+  --d-subtle: #f0f0f2;
+  --d-hover: #eaeaed;
+  --d-text: #18181b;
+  --d-muted: #62626b;
+  --d-danger: #b42318;
+  --d-success: #187344;
+  --d-warning: #8a5700;
+  --d-accent: #015fb8;
+  --d-on-primary: #ffffff;
 }
-const PAGE_LABELS = { functions: "函数", strings: "字符串", imports: "导入" };
-const POLL_MS = 1200;
-const ADVANCED = [
-  { key: "references", label: "引用查询" }, { key: "annotate", label: "保存注释" },
-  { key: "evidence", label: "创建证据" }, { key: "patchDraft", label: "补丁草案" },
-  { key: "patchExport", label: "导出补丁" }, { key: "signConfigure", label: "签名配置" },
-];
+@media (prefers-color-scheme: dark) {
+  :root {
+    --d-canvas: #111113;
+    --d-surface: #19191c;
+    --d-subtle: #232327;
+    --d-hover: #2d2d33;
+    --d-text: #f4f4f5;
+    --d-muted: #a1a1aa;
+    --d-danger: #ff938a;
+    --d-success: #7ad6a0;
+    --d-warning: #e9bd70;
+    --d-accent: #67a5e0;
+  }
+}
+:root {
+  --canvas: var(--xsec-window-background, var(--d-canvas));
+  --surface: var(--xsec-content-surface, var(--d-surface));
+  --subtle: var(--xsec-bg-subtle, var(--d-subtle));
+  --hover: var(--xsec-bg-hover, var(--d-hover));
+  --text: var(--xsec-text-primary, var(--d-text));
+  --muted: var(--xsec-text-secondary, var(--d-muted));
+  --primary: var(--xsec-text-accent, var(--d-accent));
+  --on-primary: var(--xsec-on-primary, var(--d-on-primary));
+  --danger: var(--xsec-status-error, var(--d-danger));
+  --success: var(--xsec-status-success, var(--d-success));
+  --warning: var(--xsec-status-warning, var(--d-warning));
+  --accent: var(--xsec-accent, var(--d-accent));
+  --hairline: color-mix(in srgb, var(--text) 10%, transparent);
+  --field: color-mix(in srgb, var(--text) 5.5%, transparent);
+  --field-hover: color-mix(in srgb, var(--text) 9%, transparent);
+  --r-control: var(--xsec-radius-md, 8px);
+  --r-panel: var(--xsec-radius-lg, 12px);
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--surface);
+  font-size: 13px;
+  line-height: 1.5;
+}
+* { box-sizing: border-box; }
+html, body, [data-xsec-plugin-root] { width: 100%; height: 100%; margin: 0; }
+body { margin: 0; background: var(--surface); color: var(--text); }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: 0.45; }
 
-function payload(result) {
-  if (result?.isError) throw new Error(result?.content?.[0]?.text ?? "二进制分析请求失败");
-  const text = result?.content?.[0]?.text;
-  if (typeof text !== "string") throw new Error("二进制分析 MCP 返回格式无效");
-  const value = JSON.parse(text);
-  if (value?.error) throw new Error(value.error);
-  return value;
-}
-function requirePage(value, withCoverage = false) {
-  if (!value || typeof value !== "object" || !Array.isArray(value.items)
-      || !(value.nextCursor === null || typeof value.nextCursor === "string")
-      || typeof value.truncated !== "boolean") throw new Error("二进制分析分页返回格式无效");
-  if (withCoverage && (!value.coverage || typeof value.coverage.detail !== "string")) {
-    throw new Error("二进制分析覆盖信息返回格式无效");
-  }
-  return value;
-}
-function el(tag, text, className) {
-  const value = document.createElement(tag);
-  if (text !== undefined) value.textContent = text;
-  if (className) value.className = className;
-  return value;
-}
-function field(label, type = "text", value = "") {
-  const wrap = el("label", undefined, "ba-field"); wrap.append(el("span", label));
-  const input = el("input"); input.type = type; input.value = value;
-  wrap.append(input); return { wrap, input };
-}
-function area(label, value = "") {
-  const wrap = el("label", undefined, "ba-field"); wrap.append(el("span", label));
-  const input = el("textarea"); input.value = value; wrap.append(input);
-  return { wrap, input };
-}
-function selectField(label, options) {
-  const wrap = el("label", undefined, "ba-field"); wrap.append(el("span", label));
-  const input = el("select");
-  for (const [name, value] of options) input.append(new Option(name, value));
-  wrap.append(input); return { wrap, input };
-}
-function parseJson(value, label) {
-  try { return JSON.parse(value); }
-  catch (error) { throw new Error(label + " JSON 无效：" + String(error)); }
-}
-function pretty(value) { return JSON.stringify(value, null, 2); }
-function sampleText(sample) {
-  const digest = String(sample.sampleSha256 ?? "");
-  return (sample.format ?? "未知格式") + " · " + (sample.architecture ?? "未知架构") + " · " + digest.slice(0, 16) + "…";
-}
-const SVG_NS = "http://www.w3.org/2000/svg";
-const ICONS = {
-  chip: "M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3M7 6h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM10 10h4v4h-4z",
-  upload: "M12 16V5M7 9l5-5 5 5M5 20h14",
-  list: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
-  play: "M7 5l12 7-12 7z",
-  close: "M6 6l12 12M18 6L6 18",
-};
-function icon(name) {
-  const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("class", "ba-icon");
-  const path = document.createElementNS(SVG_NS, "path"); path.setAttribute("d", ICONS[name]);
-  svg.append(path); return svg;
-}
-// 结果按 JSON 着色：键、字符串、数字和字面量各一种语义色，和 Desktop 的代码块一致。
-function jsonBlock(value) {
-  const pre = el("pre", undefined, "ba-detail");
-  const text = pretty(value) ?? "null";
-  const pattern = /("(?:[^"\\]|\\.)*")(\s*:)?|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|\b(true|false|null)\b/g;
-  let last = 0;
-  for (const match of text.matchAll(pattern)) {
-    if (match.index > last) pre.append(text.slice(last, match.index));
-    if (match[1] !== undefined && match[2] !== undefined) pre.append(el("span", match[1], "key"), match[2]);
-    else if (match[1] !== undefined) pre.append(el("span", match[1], "string"));
-    else if (match[3] !== undefined) pre.append(el("span", match[3], "number"));
-    else pre.append(el("span", match[4], "literal"));
-    last = match.index + match[0].length;
-  }
-  if (last < text.length) pre.append(text.slice(last));
-  return pre;
-}
-const DEBUG_LABELS = { continue: "继续", pause: "暂停", stepIn: "单步进入", stepOver: "单步跳过", stepOut: "单步跳出", detach: "分离", terminate: "终止" };
-function installStyles() {
-  if (document.getElementById("xsec-binary-analysis-style")) return;
-  const style = el("style"); style.id = "xsec-binary-analysis-style";
-  style.textContent = `
-    :root{--ba-fb-surface:#ffffff;--ba-fb-subtle:#f0f0f2;--ba-fb-text:#18181b;--ba-fb-muted:#62626b;--ba-fb-border:#dcdce1;--ba-fb-danger:#b42318;--ba-fb-success:#187344;--ba-fb-warning:#8a5700;--ba-fb-accent:#0169cc;color-scheme:light dark}
-    @media(prefers-color-scheme:dark){:root{--ba-fb-surface:#19191c;--ba-fb-subtle:#232327;--ba-fb-text:#f4f4f5;--ba-fb-muted:#a1a1aa;--ba-fb-border:#35353c;--ba-fb-danger:#ff938a;--ba-fb-success:#7ad6a0;--ba-fb-warning:#e9bd70;--ba-fb-accent:#6cb4ff}}
-    html,body,[data-xsec-plugin-root]{width:100%;height:100%;margin:0}body{background:var(--xsec-content-surface,var(--ba-fb-surface))}
-    .ba{--surface:var(--xsec-content-surface,var(--ba-fb-surface));--subtle:var(--xsec-bg-subtle,var(--ba-fb-subtle));--text:var(--xsec-text-primary,var(--ba-fb-text));--muted:var(--xsec-text-secondary,var(--ba-fb-muted));--border:var(--xsec-border-default,var(--ba-fb-border));--fill:var(--xsec-text-accent,var(--ba-fb-text));--on-fill:var(--xsec-on-accent,var(--ba-fb-surface));--accent:var(--xsec-accent,var(--ba-fb-accent));--focus:var(--xsec-focus,var(--ba-fb-accent));--danger:var(--xsec-status-error,var(--ba-fb-danger));--success:var(--xsec-status-success,var(--ba-fb-success));--warning:var(--xsec-status-warning,var(--ba-fb-warning));
-      --hairline:color-mix(in srgb,var(--text) 10%,transparent);--field:color-mix(in srgb,var(--text) 5.5%,transparent);--field-hover:color-mix(in srgb,var(--text) 8%,transparent);--radius:var(--xsec-radius-md,8px);--radius-panel:var(--xsec-radius-lg,12px);--mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,"Liberation Mono",monospace;
-      height:100%;display:flex;flex-direction:column;background:var(--surface);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-    .ba *{box-sizing:border-box}.ba [hidden]{display:none}
-    .ba-header{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--hairline)}.ba-mark{display:grid;place-items:center;width:32px;height:32px;border-radius:var(--radius);background:color-mix(in srgb,var(--accent) 12%,var(--surface));color:var(--accent)}
-    .ba-heading{flex:1;min-width:0;display:flex;flex-direction:column}.ba-title{font-weight:650;line-height:20px}.ba-meta{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .ba-icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-    .ba button{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border:0;border-radius:var(--radius);background:var(--field);color:var(--text);font:inherit;font-size:13px;font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color .12s}
-    .ba button:hover{background:var(--field-hover)}.ba button:disabled{cursor:wait;opacity:.55}.ba button.primary{background:var(--fill);color:var(--on-fill)}.ba button.primary:hover{background:color-mix(in srgb,var(--fill) 88%,var(--surface))}
-    .ba button.ghost{background:transparent}.ba button.ghost:hover{background:var(--field)}.ba button.small{height:26px;padding:0 8px;font-size:12px}.ba button.danger{color:var(--danger)}
-    .ba :is(button,input,select,textarea):focus-visible{outline:2px solid var(--focus);outline-offset:1px}
-    .ba-status{display:flex;align-items:center;gap:8px;min-height:32px;padding:6px 16px;color:var(--muted);font-size:12px;border-bottom:1px solid var(--hairline)}.ba-status::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--success);flex:none}
-    .ba-status.ba-error{color:var(--danger);background:color-mix(in srgb,var(--danger) 8%,var(--surface))}.ba-status.ba-error::before{background:var(--danger)}.ba-status:empty::before{background:var(--muted)}
-    .ba-list{overflow:auto;flex:1;padding:16px;display:flex;flex-direction:column;gap:12px}.ba-results{display:flex;flex-direction:column;gap:12px}
-    .ba-card,.ba-panel{display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--hairline);border-radius:var(--radius-panel);background:var(--surface)}
-    .ba-sample{flex-direction:row;align-items:center;flex-wrap:wrap}.ba-sample-main{flex:1;min-width:200px;display:flex;flex-direction:column;gap:4px}.ba-sample-main strong{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .ba-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.ba-chip{padding:1px 8px;border:1px solid var(--hairline);border-radius:6px;font-size:12px;line-height:18px}.ba-chip.mono,.ba-mono{font-family:var(--mono)}.ba-chip.accent{border-color:transparent;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface));font-weight:600}
-    .ba-sample-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ba .ba-sample-actions select{width:auto}
-    .ba-tabs{display:flex;gap:4px;padding:3px;border-radius:calc(var(--radius) + 2px);background:var(--field);align-self:flex-start;flex-wrap:wrap}.ba .ba-tabs button{height:28px;background:transparent;color:var(--muted)}.ba .ba-tabs button:hover{color:var(--text)}
-    .ba .ba-tabs button.active{background:var(--surface);color:var(--text);font-weight:600}
-    .ba-rows{display:flex;flex-direction:column;border:1px solid var(--hairline);border-radius:var(--radius-panel);overflow:hidden}.ba-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 12px 8px 16px}.ba-row+.ba-row{border-top:1px solid var(--hairline)}
-    .ba-row:hover{background:color-mix(in srgb,var(--text) 3%,transparent)}.ba-row.current{background:color-mix(in srgb,var(--accent) 7%,var(--surface))}.ba-row-main{flex:1;min-width:160px;display:flex;align-items:baseline;gap:12px}
-    .ba-row-main strong{font:600 13px/1.5 var(--mono);overflow-wrap:anywhere;user-select:text}.ba-row-main span{font:12px var(--mono);color:var(--muted);user-select:text}.ba-actions{display:flex;flex-wrap:wrap;gap:6px}
-    .ba-empty{padding:48px 16px;text-align:center;color:var(--muted)}
-    .ba-output{border:1px solid var(--hairline);border-radius:var(--radius);background:var(--subtle);overflow:hidden}.ba-output-head{display:flex;align-items:center;gap:8px;padding:4px 4px 4px 12px;font-size:12px;font-weight:600;color:var(--muted);border-bottom:1px solid var(--hairline)}.ba-output-head span{flex:1}
-    .ba-detail{margin:0;padding:10px 12px;max-height:420px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 var(--mono);user-select:text}.ba-detail .key{font-weight:600}.ba-detail .string{color:var(--success)}.ba-detail .number{color:var(--warning)}.ba-detail .literal{font-weight:600}
-    .ba-panel h2{margin:0;font-size:14px;line-height:20px;font-weight:650}.ba-group{display:flex;flex-direction:column;gap:8px}.ba-group+.ba-group{padding-top:12px;border-top:1px solid var(--hairline)}.ba-group-title{font-size:12px;font-weight:600;color:var(--muted)}
-    .ba-field{display:flex;flex-direction:column;gap:6px;min-width:180px}.ba-field span{font-size:13px;font-weight:500}.ba-inline{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}.ba-inline .ba-field{flex:1}
-    .ba :is(input,select,textarea){width:100%;height:32px;padding:0 10px;border:0;border-radius:var(--radius);background:var(--field);color:var(--text);font:inherit;font-size:13px}.ba :is(input,select,textarea):hover{background:var(--field-hover)}
-    .ba select{appearance:none;-webkit-appearance:none;padding-right:28px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238a8a93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;background-size:16px;cursor:pointer}.ba textarea{height:auto;min-height:120px;padding:8px 10px;resize:vertical;font:12px/1.5 var(--mono)}.ba textarea.short{min-height:56px}.ba-note{margin:0;color:var(--muted);font-size:12px}
-    @media(prefers-reduced-motion:reduce){.ba button{transition:none}}
-  `;
-  document.head.append(style);
-}
+.rw-shell { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--surface); }
+.rw-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--hairline); background: var(--canvas); }
+.rw-title-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rw-title { margin: 0; font-size: 14px; font-weight: 600; }
+.rw-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
-class ViewCancelled extends Error {
-  constructor(cause) { super("Binary analysis view was cancelled", { cause }); this.name = "ViewCancelled"; }
-}
+.rw-badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 500; background: var(--field); color: var(--muted); }
+.rw-badge.is-ok { color: var(--success); background: color-mix(in srgb, var(--success) 13%, transparent); }
+.rw-badge.is-warn { color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, transparent); }
+.rw-badge.is-err { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
 
-class BinaryAnalysisView {
-  constructor(api) {
-    Object.assign(this, { api, disposed: false, currentJob: null, currentRevision: null, currentSample: null, selectedAddress: null, currentKind: "functions", nextCursor: null, sampleCursor: null, pollTimer: null, patchSetId: null, snapshot: null, debugTargetKind: null });
-    this.events = new AbortController();
-  }
-  setStatus(message, failed = false) {
-    if (this.disposed) return;
-    this.status.textContent = message ?? "";
-    this.status.classList.toggle("ba-error", failed);
-  }
-  async perform(operation) {
-    if (this.disposed) throw new ViewCancelled();
-    try {
-      const result = await operation();
-      if (this.disposed) throw new ViewCancelled();
-      return payload(result);
-    } catch (error) {
-      if (this.disposed && !(error instanceof ViewCancelled)) throw new ViewCancelled(error);
-      throw error;
-    }
-  }
-  actionButton(label, action, className = "", iconName = "") {
-    const control = el("button", undefined, className);
-    control.type = "button";
-    if (iconName) control.append(icon(iconName));
-    control.append(el("span", label));
-    control.addEventListener("click", () => this.runButton(control, label, action), { signal: this.events.signal });
-    return control;
-  }
-  async runButton(control, label, action) {
-    if (this.disposed) return;
-    control.disabled = true;
-    try {
-      console.info("binary.action.started", { action: label });
-      const result = await action();
-      if (result !== undefined) this.showOutput(result);
-      console.info("binary.action.completed", { action: label });
-    } catch (error) {
-      if (error instanceof ViewCancelled && this.disposed) { console.debug("binary.action.cancelled", { action: label }); return; }
-      this.setStatus(String(error), true);
-      console.error("binary.action.failed", { action: label, message: String(error) });
-    } finally { if (!this.disposed) control.disabled = false; }
-  }
-  showOutput(value) {
-    const target = this.results?.isConnected ? this.results : this.list;
-    if (!target) return;
-    const box = el("div", undefined, "ba-output"), head = el("div", undefined, "ba-output-head");
-    const close = el("button", undefined, "ghost small");
-    close.type = "button"; close.title = "移除这条结果"; close.setAttribute("aria-label", "移除这条结果"); close.append(icon("close"));
-    close.addEventListener("click", () => box.remove(), { signal: this.events.signal });
-    head.append(el("span", "结果"), close);
-    box.append(head, jsonBlock(value)); target.append(box);
-    box.scrollIntoView({ block: "nearest" });
-  }
-  async refreshSamples(cursor = undefined) {
-    const page = requirePage(await this.perform(() => this.api.samples({ limit: 50, ...(cursor ? { cursor } : {}) })));
-    this.sampleCursor = page.nextCursor;
-    this.renderSamples(page.items, Boolean(cursor));
-    this.setStatus("受管样本：" + page.items.length + (page.truncated ? " · 列表已截断" : ""));
-  }
-  renderSamples(samples, append = false) {
-    this.sampleMoreButton?.remove(); this.sampleMoreButton = null;
-    if (!append) {
-      this.list.replaceChildren();
-      if (this.backButton) this.backButton.hidden = true;
-      if (this.sampleMeta) this.sampleMeta.textContent = "Host 受管样本";
-    }
-    if (!samples.length && !append) this.list.append(el("p", "尚未导入经授权的样本。", "ba-empty"));
-    for (const sample of samples) this.list.append(this.sampleCard(sample));
-    if (this.sampleCursor) {
-      this.sampleMoreButton = this.actionButton("加载更多样本", () => this.refreshSamples(this.sampleCursor));
-      this.list.append(this.sampleMoreButton);
-    }
-  }
-  sampleCard(sample) {
-    const card = el("article", undefined, "ba-card ba-sample");
-    const main = el("div", undefined, "ba-sample-main"), chips = el("div", undefined, "ba-chips");
-    const digest = String(sample.sampleSha256 ?? "");
-    chips.append(el("span", sample.format ?? "未知格式", "ba-chip accent"), el("span", sample.architecture ?? "未知架构", "ba-chip"),
-      el("span", digest.slice(0, 16) + "…", "ba-chip mono"));
-    if (sample.displayName && sample.displayName !== sample.sampleId) chips.append(el("span", sample.sampleId, "ba-chip mono"));
-    main.append(el("strong", sample.displayName ?? sample.sampleId), chips);
-    main.title = sampleText(sample);
-    const actions = el("div", undefined, "ba-sample-actions");
-    const mode = el("select");
-    mode.setAttribute("aria-label", "分析模式");
-    for (const [name, value] of [["完整分析（默认）", "full"], ["快速分析", "fast"]]) mode.append(new Option(name, value));
-    actions.append(mode, this.actionButton("样本信息", () => this.perform(() => this.api.sample({ sampleId: sample.sampleId })), "ghost"),
-      this.actionButton("开始分析", () => this.startAnalysis(sample, mode.value), "primary", "play"));
-    card.append(main, actions);
-    return card;
-  }
-  async importSample() {
-    this.setStatus("正在等待 Host 授权导入样本…");
-    await this.perform(() => this.api.importSample({})); await this.refreshSamples();
-  }
-  async startAnalysis(sample, mode) {
-    this.currentSample = sample;
-    const job = await this.perform(() => this.api.start({ sampleId: sample.sampleId, mode }));
-    this.currentJob = job.jobId; this.setStatus(mode + " 分析任务 " + job.jobId + " 已启动。");
-    await this.pollJob();
-  }
-  async pollJob() {
-    if (this.disposed || !this.currentJob) return;
-    const job = await this.perform(() => this.api.job({ jobId: this.currentJob }));
-    if (job.state === "completed" && job.revisionId) {
-      this.currentRevision = job.revisionId; this.renderExplorer();
-      this.setStatus("分析完成：" + job.revisionId); await this.loadPage("functions"); return;
-    }
-    if (job.state === "failed") { this.setStatus("分析失败：" + (job.error ?? "引擎返回错误"), true); return; }
-    this.setStatus("分析状态：" + job.state);
-    this.pollTimer = setTimeout(() => {
-      void this.pollJob().catch(error => {
-        if (error instanceof ViewCancelled && this.disposed) { console.debug("binary.poll.cancelled"); return; }
-        throw error;
-      });
-    }, POLL_MS);
-  }
-  renderExplorer() {
-    const tabs = el("nav", undefined, "ba-tabs");
-    const tab = (label, action) => {
-      const control = this.actionButton(label, action);
-      control.addEventListener("click", () => {
-        for (const other of tabs.children) other.classList.toggle("active", other === control);
-      }, { signal: this.events.signal });
-      tabs.append(control);
-      return control;
-    };
-    for (const kind of Object.keys(PAGE_LABELS)) tab(PAGE_LABELS[kind], () => this.loadPage(kind));
-    tab("调试", () => this.renderDebug());
-    tab("证据 / 补丁 / 签名", () => this.renderAdvanced());
-    tabs.firstElementChild.classList.add("active");
-    this.results.className = "ba-results";
-    this.list.replaceChildren(tabs, this.results);
-    if (this.sampleMeta) this.sampleMeta.textContent = (this.currentSample?.displayName ?? this.currentSample?.sampleId ?? "") + " · " + this.currentRevision;
-    if (this.backButton) this.backButton.hidden = false;
-  }
-  async loadPage(kind, cursor = undefined) {
-    this.currentKind = kind; this.nextCursor = null;
-    if (!cursor) this.results.replaceChildren();
-    const params = { revisionId: this.currentRevision, limit: 50, ...(cursor ? { cursor } : {}) };
-    let page;
-    if (kind === "functions") page = await this.perform(() => this.api.functions(params));
-    else if (kind === "strings") page = await this.perform(() => this.api.strings(params));
-    else if (kind === "imports") page = await this.perform(() => this.api.imports(params));
-    else throw new Error("Unknown binary analysis result page");
-    requirePage(page, true);
-    this.nextCursor = page.nextCursor;
-    this.renderItems(page.items, kind, Boolean(cursor));
-    this.setStatus(page.coverage.detail + (page.truncated ? " · 结果已截断" : ""));
-  }
-  renderItems(items, kind, append = false) {
-    this.moreButton?.remove(); this.moreButton = null;
-    if (!append) { this.results.replaceChildren(); this.rows = null; }
-    if (!this.rows?.isConnected) { this.rows = el("div", undefined, "ba-rows"); if (items.length) this.results.append(this.rows); }
-    if (!items.length && !append) this.results.append(el("p", "没有" + PAGE_LABELS[kind], "ba-empty"));
-    for (const item of items) {
-      const row = el("article", undefined, "ba-row"), main = el("div", undefined, "ba-row-main");
-      main.append(el("strong", item.name ?? item.text ?? "导入符号"), el("span", item.address?.value ?? item.address ?? "地址不可用"));
-      row.append(main);
-      if (kind === "functions" && item.address) this.functionActions(row, item);
-      this.rows.append(row);
-    }
-    if (this.nextCursor) {
-      this.moreButton = this.actionButton("加载更多", () => this.loadPage(this.currentKind, this.nextCursor));
-      this.results.append(this.moreButton);
-    }
-  }
-  functionActions(card, item) {
-    const actions = el("div", undefined, "ba-actions");
-    const select = () => {
-      this.selectedAddress = item.address;
-      for (const other of card.parentElement?.children ?? []) other.classList.toggle("current", other === card);
-    };
-    actions.append(this.actionButton("设为当前地址", async () => {
-      select(); return item.address;
-    }, "small"));
-    actions.append(this.actionButton("反汇编", () => {
-      select();
-      return this.perform(() => this.api.disassemble({ revisionId: this.currentRevision, address: item.address, count: 64 }));
-    }, "small"));
-    actions.append(this.actionButton("CFG", () => {
-      select();
-      return this.perform(() => this.api.cfg({ revisionId: this.currentRevision, address: item.address }));
-    }, "small"));
-    actions.append(this.actionButton("反编译", () => {
-      select();
-      return this.perform(() => this.api.decompile({ revisionId: this.currentRevision, address: item.address }));
-    }, "small"));
-    for (const direction of ["to", "from"]) actions.append(this.actionButton("引用 " + direction, () => {
-      select();
-      return this.perform(() => this.api.references({ revisionId: this.currentRevision, address: item.address, direction }));
-    }, "small"));
-    card.append(actions);
-  }
-  renderAdvanced() {
-    this.results.replaceChildren();
-    const panel = el("section", undefined, "ba-panel");
-    const operation = selectField("Host 操作", ADVANCED.map(item => [item.label, item.key]));
-    const config = () => ADVANCED.find(item => item.key === operation.input.value);
-    const args = area("结构化 JSON 参数", pretty(this.advancedInput(config().key)));
-    operation.input.addEventListener("change", () => { args.input.value = pretty(this.advancedInput(config().key)); }, { signal: this.events.signal });
-    panel.append(el("h2", "Host 操作"), operation.wrap, el("p", "操作固定映射到清单声明的 MCP 工具；Host 将执行权限与审批校验。", "ba-note"), args.wrap);
-    const submit = el("div", undefined, "ba-actions");
-    panel.append(submit);
-    submit.append(this.actionButton("提交 Host 操作", async () => {
-      const item = config(); const result = await this.submitAdvanced(item.key, parseJson(args.input.value, item.label));
-      if (item.key === "patchDraft") this.patchSetId = result.patchSetId;
-      return result;
-    }, "primary"));
-    if (this.patchSetId) panel.append(el("p", "当前补丁草案：" + this.patchSetId, "ba-note"));
-    this.results.append(panel);
-  }
-  advancedInput(kind) {
-    if (kind === "references") return { revisionId: this.currentRevision ?? "", address: this.selectedAddress ?? {}, direction: "to" };
-    if (kind === "annotate") return { revisionId: this.currentRevision ?? "", address: this.selectedAddress ?? {}, text: "", tags: [] };
-    if (kind === "evidence") return { revisionId: this.currentRevision ?? "", start: this.selectedAddress ?? {}, end: null, summary: "" };
-    if (kind === "patchDraft") return { revisionId: this.currentRevision ?? "", sampleSha256: this.currentSample?.sampleSha256 ?? "", slice: this.currentSample?.slice ?? null, operations: [] };
-    if (kind === "patchExport") return { patchSetId: this.patchSetId ?? "" };
-    if (kind === "signConfigure") return { kind: "macosKeychain", identity: "" };
-    throw new Error("Unknown binary analysis Host operation");
-  }
-  async submitAdvanced(kind, params) {
-    if (kind === "references") return this.perform(() => this.api.references(params));
-    if (kind === "annotate") return this.perform(() => this.api.annotate(params));
-    if (kind === "evidence") return this.perform(() => this.api.evidence(params));
-    if (kind === "patchDraft") return this.perform(() => this.api.patchDraft(params));
-    if (kind === "patchExport") return this.perform(() => this.api.patchExport(params));
-    if (kind === "signConfigure") return this.perform(() => this.api.signConfigure(params));
-    throw new Error("Unknown binary analysis Host operation");
-  }
-  renderDebug() {
-    this.results.replaceChildren();
-    const panel = el("section", undefined, "ba-panel");
-    const args = area("启动参数 JSON（字符串数组）", "[]");
-    args.input.className = "short";
-    const pid = field("附加进程 PID", "number");
-    const group = (title, ...children) => {
-      const node = el("div", undefined, "ba-group");
-      node.append(el("div", title, "ba-group-title"), ...children);
-      return node;
-    };
-    const row = (...children) => {
-      const node = el("div", undefined, "ba-inline");
-      node.append(...children);
-      return node;
-    };
-    panel.append(el("h2", "调试"));
-    const launch = this.actionButton("启动受管样本", async () => {
-      if (!this.currentSample) throw new Error("请先选择并分析一个样本");
-      const values = parseJson(args.input.value, "启动参数");
-      if (!Array.isArray(values) || values.some(value => typeof value !== "string")) throw new Error("启动参数必须是字符串数组");
-      return this.drawSnapshot(await this.perform(() => this.api.debugLaunch({ sampleId: this.currentSample.sampleId, arguments: values })));
-    }, "primary", "play");
-    const attach = this.actionButton("附加本机进程", async () => {
-      const value = Number(pid.input.value);
-      if (!Number.isInteger(value) || value < 1 || value > 4294967295) throw new Error("PID 必须是有效的 32 位正整数");
-      return this.drawSnapshot(await this.perform(() => this.api.debugAttach({ pid: value, ...(this.currentSample ? { sampleId: this.currentSample.sampleId } : {}) })));
-    });
-    this.debugActions = el("div", undefined, "ba-actions");
-    panel.append(group("启动", args.wrap, row(launch)), group("附加", row(pid.wrap, attach)),
-      group("控制", row(this.actionButton("刷新调试快照", () => this.refreshDebugSnapshot())), this.debugActions));
-    this.renderDebugControls();
-    const write = area("停止态寄存器 / 内存 / 软件断点 JSON（运行时地址可复制快照 pcAddress）", '{"kind":"register","register":"","value":"0x0"}');
-    panel.append(group("停止态写入", write.wrap, row(this.actionButton("提交停止态写入", () => this.writeDebug(write.input.value)))));
-    this.results.append(panel);
-  }
-  async refreshDebugSnapshot() { return this.drawSnapshot(await this.perform(() => this.api.debugSnapshot({}))); }
-  renderDebugControls() {
-    if (!this.debugActions) return;
-    this.debugActions.replaceChildren();
-    if (!this.snapshot || !["launching", "stopped", "running"].includes(this.snapshot.state)) return;
-    const actions = ["continue", "pause", "stepIn", "stepOver", "stepOut"];
-    if (this.debugTargetKind === "attached") actions.push("detach");
-    actions.push("terminate");
-    for (const action of actions) {
-      const control = this.actionButton(DEBUG_LABELS[action], () => this.controlDebug(action), action === "terminate" ? "danger" : "");
-      control.title = action;
-      this.debugActions.append(control);
-    }
-  }
-  drawSnapshot(value) {
-    this.snapshot = value; this.stopRevision = value.stopRevision; this.debugTargetKind = value.targetKind ?? null;
-    if (["detached", "exited", "failed"].includes(value.state)) this.debugTargetKind = null;
-    this.renderDebugControls();
-    this.setStatus("调试状态：" + value.state + " · stopRevision " + value.stopRevision);
-    return value;
-  }
-  async controlDebug(action) {
-    const params = { action };
-    if (["continue", "stepIn", "stepOver", "stepOut"].includes(action)) {
-      if (this.stopRevision === undefined) throw new Error("请先读取调试快照");
-      params.expectedStopRevision = this.stopRevision;
-    }
-    return this.drawSnapshot(await this.perform(() => this.api.debugControl(params)));
-  }
-  async writeDebug(text) {
-    if (this.snapshot?.state !== "stopped" || this.stopRevision === undefined) throw new Error("写入前必须读取停止态快照");
-    const params = parseJson(text, "调试写入"); params.expectedStopRevision = this.stopRevision;
-    const result = await this.perform(() => this.api.debugWrite(params));
-    const snapshot = await this.refreshDebugSnapshot(); return { write: result, snapshot };
-  }
-  async mount(target) {
-    installStyles(); const shell = el("section", undefined, "ba"); const header = el("header", undefined, "ba-header");
-    const mark = el("span", undefined, "ba-mark"), heading = el("div", undefined, "ba-heading");
-    mark.append(icon("chip"));
-    this.sampleMeta = el("span", "Host 受管样本", "ba-meta");
-    heading.append(el("span", "二进制分析", "ba-title"), this.sampleMeta);
-    this.backButton = this.actionButton("样本列表", async () => {
-      await this.refreshSamples();
-    }, "ghost", "list");
-    this.backButton.hidden = true;
-    header.append(mark, heading, this.backButton, this.actionButton("导入样本", () => this.importSample(), "", "upload"));
-    this.status = el("div", "正在读取受管样本…", "ba-status");
-    this.list = el("div", undefined, "ba-list"); this.results = el("div");
-    shell.append(header, this.status, this.list); target.replaceChildren(shell);
-    console.info("binary.frontend.mounted");
-    try {
-      await this.refreshSamples();
-    } catch (error) {
-      if (error instanceof ViewCancelled) throw error;
-      this.setStatus(String(error), true);
-      this.list.replaceChildren(
-        el("p", "未能读取受管样本，请检查上下文后重试。", "ba-empty"),
-        this.actionButton("重试读取样本", () => this.refreshSamples(), "ghost"),
-      );
-      console.error("binary.samples.load_failed", { message: String(error) });
-    }
-  }
-  dispose() {
-    this.disposed = true; if (this.pollTimer) clearTimeout(this.pollTimer);
-    this.events.abort();
-    this.pollTimer = null; console.debug("binary.frontend.disposed");
-  }
-}
+.rw-btn { min-height: 30px; padding: 0 11px; border: 1px solid var(--hairline); border-radius: var(--r-control); background: var(--surface); color: var(--text); font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+.rw-btn:hover:not(:disabled) { background: var(--field-hover); }
+.rw-btn.is-primary { background: var(--accent); color: var(--on-primary); border-color: transparent; }
+.rw-btn.is-primary:hover:not(:disabled) { opacity: 0.9; }
+.rw-btn.is-ghost { border-color: transparent; background: transparent; color: var(--muted); }
+.rw-btn.is-ghost:hover:not(:disabled) { background: var(--field); color: var(--text); }
 
-export async function activate(host) {
-  console.debug("binary.frontend.activated", { apiVersion: host.apiVersion });
-  const api = createBinaryApi(host);
-  let root;
-  let view;
-  let disposed = false;
-  const render = async () => {
-    if (disposed) throw new Error("Binary analysis controller has been disposed");
-    if (!root) throw new Error("Binary analysis controller must be mounted before updating");
-    view?.dispose();
-    const next = new BinaryAnalysisView(api);
-    view = next;
-    try { await next.mount(root); }
-    catch (error) {
-      if (error instanceof ViewCancelled && next.disposed) { console.debug("binary.view.cancelled"); return; }
-      throw error;
-    }
-  };
-  return {
-    async mount(target) {
-      if (disposed) throw new Error("Binary analysis controller has been disposed");
-      if (root) throw new Error("Binary analysis controller is already mounted");
-      root = target;
-      await render();
-    },
-    async update() {
-      console.debug("binary.frontend.updated");
-      await render();
-    },
-    dispose() {
-      disposed = true;
-      view?.dispose();
-      root?.replaceChildren();
-      root = undefined;
-    },
+.rw-tabs { display: flex; gap: 4px; padding: 8px 14px 0; border-bottom: 1px solid var(--hairline); background: var(--canvas); }
+.rw-tab { padding: 7px 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font-size: 12px; font-weight: 500; }
+.rw-tab.is-active { color: var(--text); border-bottom-color: var(--accent); }
+
+.rw-body { flex: 1; min-height: 0; overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+.rw-card { border: 1px solid var(--hairline); border-radius: var(--r-panel); background: var(--canvas); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.rw-card-title { margin: 0; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rw-muted { color: var(--muted); font-size: 12px; margin: 0; }
+
+.rw-notice { padding: 9px 12px; border-radius: var(--r-control); font-size: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rw-notice.is-error { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.rw-notice.is-warn { color: var(--warning); background: color-mix(in srgb, var(--warning) 11%, transparent); }
+.rw-notice.is-ok { color: var(--success); background: color-mix(in srgb, var(--success) 10%, transparent); }
+
+.rw-intent-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.rw-intent-chip { text-align: left; padding: 10px 11px; border: 1px solid var(--hairline); border-radius: var(--r-control); background: var(--surface); display: flex; flex-direction: column; gap: 4px; transition: border-color 0.12s, background 0.12s; }
+.rw-intent-chip:hover { background: var(--field); }
+.rw-intent-chip.is-selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+.rw-intent-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-weight: 600; font-size: 12px; }
+.rw-intent-domain { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: var(--field); color: var(--muted); }
+.rw-intent-desc { font-size: 11px; color: var(--muted); line-height: 1.4; }
+
+.rw-textarea, .rw-input { width: 100%; border: 1px solid var(--hairline); border-radius: var(--r-control); background: var(--surface); padding: 8px 10px; font-size: 12px; outline: none; }
+.rw-textarea:focus, .rw-input:focus { border-color: var(--accent); }
+.rw-textarea { min-height: 76px; resize: vertical; }
+.rw-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rw-grow { flex: 1; min-width: 160px; }
+
+.rw-split { display: grid; grid-template-columns: minmax(220px, 320px) minmax(0, 1fr); gap: 12px; min-height: 320px; }
+@media (max-width: 720px) { .rw-split { grid-template-columns: 1fr; } }
+.rw-list { display: flex; flex-direction: column; gap: 6px; max-height: 520px; overflow: auto; }
+.rw-record { text-align: left; padding: 9px 10px; border: 1px solid var(--hairline); border-radius: var(--r-control); background: var(--surface); display: flex; flex-direction: column; gap: 4px; }
+.rw-record.is-selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+.rw-mono { font-family: var(--mono); font-size: 11px; }
+.rw-pre { margin: 0; padding: 10px; border-radius: var(--r-control); background: var(--surface); border: 1px solid var(--hairline); font-family: var(--mono); font-size: 11px; overflow: auto; max-height: 440px; white-space: pre-wrap; word-break: break-word; }
+
+.rw-field-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.rw-field { display: flex; flex-direction: column; gap: 4px; }
+.rw-field label { font-size: 12px; font-weight: 500; }
+.rw-field small { font-size: 11px; color: var(--muted); }
+`;var THEME_TOKEN_NAME=/^[a-z0-9-]+$/iu;function applyTheme(tokens){for(let[name,value]of Object.entries(tokens))THEME_TOKEN_NAME.test(name)&&document.documentElement.style.setProperty(`--xsec-${name}`,value);let mode=tokens["color-mode"];(mode==="light"||mode==="dark")&&(document.documentElement.style.colorScheme=mode)}function parseContext(raw){if(!raw||typeof raw!="object")throw new Error("无效的插件上下文");let ctx=raw;if(ctx.kind==="settings-page"||ctx.kind==="workspace-tool")return ctx;throw new Error(`不支持的插件上下文类型：${String(ctx.kind)}`)}function installStyles(root){let style=document.createElement("style");return style.dataset.xsecReverseWorkbenchStyles="",style.textContent=workbench_default,root.before(style),style}function activate(host){if(host.apiVersion!==2)throw new Error(`不支持的 Frontend API：${host.apiVersion}`);console.debug("reverse-workbench.frontend.activate",{apiVersion:host.apiVersion});let root,current,themeSub,styleEl,draw=()=>{if(!root||!current)return;let view=current.kind==="settings-page"?u3(SettingsPage,{host}):u3(ReverseWorkbench,{host});G(view,root)};return{mount(nextRoot,context){root=nextRoot,current=parseContext(context),console.info("reverse-workbench.frontend.mount",{contextKind:current.kind}),styleEl=installStyles(root),themeSub=host.onTheme(applyTheme),draw()},update(context){current=parseContext(context),console.debug("reverse-workbench.frontend.update",{contextKind:current.kind}),draw()},dispose(){console.debug("reverse-workbench.frontend.dispose"),themeSub?.dispose(),themeSub=void 0,root&&G(null,root),styleEl?.remove(),styleEl=void 0,root=void 0,current=void 0}}}return __toCommonJS(entrypoint_exports);})();
+/**
+ * Activate the Reverse Workbench frontend and expose its host lifecycle.
+ * @param {object} host Desktop host bridge for the active plugin surface.
+ * @returns {object} Explicit mount, update, and dispose lifecycle delegates.
+ */
+export function activate(host){
+  const controller=__xsecReverseWorkbenchFrontend.activate(host);
+  return{
+    mount(root,context){return controller.mount(root,context)},
+    update(context){return controller.update(context)},
+    dispose(){return controller.dispose()}
   };
 }
