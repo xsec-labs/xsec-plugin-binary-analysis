@@ -46,15 +46,15 @@ export function EngineCheck({ host, readiness, onChanged, onError, missing, chil
       onChanged();
     }
   };
-  const found = engine.installed || (!missing && Boolean(providers?.length));
+  const found = engine.installed || Boolean(providers?.length);
   const offer = engine.supported && !found && !engine.running;
 
   return (
     <div class="rw-check">
       <StatusIcon status={engine.running ? "running" : found ? "done" : "queued"} />
       <div>
-        <strong>{missing && !engine.running && !engine.installed ? "没有找到反编译引擎" : engineLine(readiness)}</strong>
-        <span class="rw-muted">{describe(engine, found)}</span>
+        <strong>{missing && !engine.running && !found ? "没有找到反编译引擎" : engineLine(readiness)}</strong>
+        <span class="rw-muted">{describe(engine, found, missing)}</span>
         {engine.running && engine.total ? (
           <progress class="rw-meter" aria-label="安装进度" max={engine.total} value={engine.done ?? 0} />
         ) : null}
@@ -75,14 +75,14 @@ export function EngineCheck({ host, readiness, onChanged, onError, missing, chil
   );
 }
 
-function describe(engine: EngineStatus, found: boolean): string {
+function describe(engine: EngineStatus, found: boolean, missing?: boolean): string {
   if (engine.running) {
     const step = engine.phase ? PHASES[engine.phase] : "正在安装";
     if (engine.phase === "unpack" || !engine.total) return `${step}，请稍候`;
     return `${step}，已下载 ${megabytes(engine.done ?? 0)} / ${megabytes(engine.total)} MB`;
   }
   if (engine.installed) return "插件安装的版本，连同运行它的 JDK，只给本插件用";
-  if (found) return "使用本机已经装好的引擎";
+  if (found) return missing ? "使用本机已经装好的引擎。让 Agent 重试这一步" : "使用本机已经装好的引擎";
   if (engine.supported) {
     return `反编译 EXE、ELF、Mach-O 需要它。下载约 ${megabytes(engine.downloadBytes ?? 0)} MB（Ghidra 和 JDK），校验后装在插件目录里。已经装了的话，在插件设置里填写路径`;
   }

@@ -21,6 +21,11 @@ func TestDecompilersReadsAREADoctorReport(t *testing.T) {
 			t.Errorf("%s: %v %v", file, got, err)
 		}
 	}
+	// JADX reads no native programs, and Hopper shows up among the checks only.
+	got, err := decompilers([]byte(`{"providerInspections":[{"id":"jadx","available":true}],"checks":[{"name":"hopper","ok":true}]}`))
+	if err != nil || !slices.Equal(got, []string{"hopper"}) {
+		t.Errorf("jadx and hopper: %v %v", got, err)
+	}
 }
 
 func TestChangedSettingsForgetTheLastReport(t *testing.T) {
