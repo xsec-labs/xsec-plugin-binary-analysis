@@ -256,3 +256,23 @@ func TestPlanNeedsNativesWhereGhidraShipsNone(t *testing.T) {
 		t.Errorf("mac with natives: %+v %v", plan, err)
 	}
 }
+
+// Every platform the plugin is released for has a complete pin.
+func TestPinnedDownloadsCoverTheReleaseTargets(t *testing.T) {
+	for _, target := range []string{"darwin/arm64", "linux/amd64", "windows/amd64"} {
+		goos, goarch, _ := strings.Cut(target, "/")
+		plan, err := PlanFor(goos, goarch)
+		if err != nil {
+			t.Fatalf("%s: %v", target, err)
+		}
+		assets := []Asset{plan.Ghidra, plan.JDK}
+		if plan.Natives != nil {
+			assets = append(assets, *plan.Natives)
+		}
+		for _, asset := range assets {
+			if len(asset.SHA256) != 64 || asset.Size <= 0 || !strings.HasPrefix(asset.URL, "https://") {
+				t.Errorf("%s: incomplete pin %+v", target, asset)
+			}
+		}
+	}
+}

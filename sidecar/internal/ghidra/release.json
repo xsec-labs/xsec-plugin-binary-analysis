@@ -33,6 +33,12 @@
   },
   "natives": {
     "tag": "ghidra-natives-12.2",
-    "targets": {}
+    "targets": {
+      "darwin/arm64": {
+        "url": "https://github.com/xsec-labs/xsec-plugin-binary-analysis/releases/download/ghidra-natives-12.2/ghidra-12.2-mac_arm_64-natives.zip",
+        "sha256": "399c8c5404211901106eb5c7841b664a4c335dc5de8397cba370d0058a1fcce8",
+        "size": 2034507
+      }
+    }
   }
 }
