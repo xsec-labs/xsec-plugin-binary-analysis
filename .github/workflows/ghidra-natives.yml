@@ -20,6 +20,8 @@ jobs:
     timeout-minutes: 30
     env:
       RELEASE_JSON: sidecar/internal/ghidra/release.json
+      # The oldest macOS XSEC Desktop runs on; without this the binaries need the runner's version.
+      MACOSX_DEPLOYMENT_TARGET: "12.0"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Download the pinned Ghidra, JDK and Gradle
@@ -64,6 +66,12 @@ jobs:
             cp -p "$dir"/* "$out/$dir/"
           done
           test -x "$out/Ghidra/Features/Decompiler/build/os/mac_arm_64/decompile"
+          for binary in "$out"/*/*/build/os/mac_arm_64/* "$out"/*/*/*/build/os/mac_arm_64/*; do
+            [ -f "$binary" ] || continue
+            minos="$(vtool -show-build "$binary" | awk '$1 == "minos" { print $2 }')"
+            echo "$binary minos $minos"
+            test "$minos" = "$MACOSX_DEPLOYMENT_TARGET"
+          done
           # The demanglers are GPL: their source and licence travel with the binaries.
           cp -R GPL/DemanglerGnu/src GPL/DemanglerGnu/LICENSE.txt "$out/GPL/DemanglerGnu/"
           cp -R GPL/licenses "$out/GPL/"
@@ -73,10 +81,6 @@ jobs:
           (cd "$RUNNER_TEMP" && zip -qrX "$asset" natives)
           (cd "$RUNNER_TEMP" && shasum -a 256 "$asset" && stat -f '%z bytes' "$asset")
           echo "ASSET=$RUNNER_TEMP/$asset" >> "$GITHUB_ENV"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ghidra-natives-mac-arm64
-          path: ${{ env.ASSET }}
       - name: Publish once
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         env:

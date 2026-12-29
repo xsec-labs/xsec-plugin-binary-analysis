@@ -77,7 +77,7 @@ func registerPanelTools(server *mcp.Server, deps Dependencies) {
 		Name:        "rea_config_sync",
 		Description: "Save the toolchain paths and download settings.",
 	}, func(_ context.Context, _ map[string]any, in configSyncInput) (any, error) {
-		saved, err := deps.Config.Save(in.Config)
+		saved, err := deps.Setup.SaveConfig(in.Config)
 		if err != nil {
 			return nil, err
 		}

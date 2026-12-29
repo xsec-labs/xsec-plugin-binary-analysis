@@ -81,16 +81,52 @@ func (s *Setup) Readiness(ctx context.Context) (Readiness, error) {
 	}
 	out := Readiness{Node: status.Node, Installed: status.Installed, REAVersion: status.ActiveVersion, REAError: status.Error, Job: s.Job(), Engine: s.Engine.Status()}
 	if raw, err := os.ReadFile(filepath.Join(s.DataDir, doctorFile)); err == nil {
-		var report struct {
-			Native struct {
-				Providers []string `json:"available_providers"`
-			} `json:"native_analysis"`
-		}
-		if json.Unmarshal(raw, &report) == nil {
-			out.Providers = append([]string{}, report.Native.Providers...)
+		if providers, err := decompilers(raw); err == nil {
+			out.Providers = providers
 		}
 	}
 	return out, nil
+}
+
+// decompilers lists the engines a rea doctor report says can decompile a native program.
+func decompilers(report []byte) ([]string, error) {
+	var parsed struct {
+		Providers []struct {
+			ID        string `json:"id"`
+			Available bool   `json:"available"`
+		} `json:"providerInspections"`
+		Checks []struct {
+			Name string `json:"name"`
+			OK   bool   `json:"ok"`
+		} `json:"checks"`
+	}
+	if err := json.Unmarshal(report, &parsed); err != nil {
+		return nil, err
+	}
+	out := []string{}
+	for _, provider := range parsed.Providers {
+		// jadx reads Android packages, not native programs.
+		if provider.Available && provider.ID != "jadx" {
+			out = append(out, provider.ID)
+		}
+	}
+	// REA reports Hopper among the checks only.
+	for _, check := range parsed.Checks {
+		if check.OK && check.Name == "hopper" {
+			out = append(out, check.Name)
+		}
+	}
+	return out, nil
+}
+
+// SaveConfig saves the settings and forgets a report made with other ones.
+func (s *Setup) SaveConfig(cfg config.Config) (config.Config, error) {
+	before, loadErr := s.Config.Load()
+	saved, err := s.Config.Save(cfg)
+	if err == nil && (loadErr != nil || before != saved) {
+		_ = os.Remove(filepath.Join(s.DataDir, doctorFile))
+	}
+	return saved, err
 }
 
 // Start begins one install or version change.

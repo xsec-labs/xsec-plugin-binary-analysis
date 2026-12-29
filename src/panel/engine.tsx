@@ -26,11 +26,13 @@ type Props = {
   readiness: Readiness;
   onChanged: () => void;
   onError: (error: unknown) => void;
+  /** A step just failed for want of an engine, whatever the last check said. */
+  missing?: boolean;
   children?: ComponentChildren;
 };
 
 /** The decompile engine: what there is, and one click to install it. */
-export function EngineCheck({ host, readiness, onChanged, onError, children }: Props) {
+export function EngineCheck({ host, readiness, onChanged, onError, missing, children }: Props) {
   const { engine, providers } = readiness;
   const [busy, setBusy] = useState(false);
   const manage = async (action: RuntimeAction) => {
@@ -44,14 +46,14 @@ export function EngineCheck({ host, readiness, onChanged, onError, children }: P
       onChanged();
     }
   };
-  const found = engine.installed || Boolean(providers?.length);
+  const found = engine.installed || (!missing && Boolean(providers?.length));
   const offer = engine.supported && !found && !engine.running;
 
   return (
     <div class="rw-check">
       <StatusIcon status={engine.running ? "running" : found ? "done" : "queued"} />
       <div>
-        <strong>{engineLine(readiness)}</strong>
+        <strong>{missing && !engine.running && !engine.installed ? "没有找到反编译引擎" : engineLine(readiness)}</strong>
         <span class="rw-muted">{describe(engine, found)}</span>
         {engine.running && engine.total ? (
           <progress class="rw-meter" aria-label="安装进度" max={engine.total} value={engine.done ?? 0} />

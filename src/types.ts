@@ -110,9 +110,8 @@ export type Investigation = {
 
 export type WorkbenchState = { investigation: Investigation; readiness: Readiness };
 
-export type DoctorReport = {
-  native_analysis?: { available_providers?: string[] };
-  checks?: Array<{ name?: string; status?: string; detail?: string; remediation?: string }>;
-};
+export type DoctorCheck = { name?: string; ok?: boolean; classification?: string; detail?: string };
+
+export type DoctorReport = { checks?: DoctorCheck[] };
 
 export const SETTINGS_CONFIG_KEY = "rea.settings";

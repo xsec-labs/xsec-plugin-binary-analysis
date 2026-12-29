@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
-import { cancelStep, fetchState, syncSettings } from "../api/rpc";
+import { cancelStep, fetchState, runDoctor, syncSettings } from "../api/rpc";
 import type { PluginHost, WorkbenchState } from "../types";
 import { EngineCheck, engineLine } from "./engine";
 import { Environment } from "./environment";
@@ -53,6 +53,16 @@ export function Workbench({ host, visible }: Props) {
     const timer = setInterval(() => void load(), 2000);
     return () => clearInterval(timer);
   }, [visible, installing, load]);
+
+  // Which engines REA can use is only known once rea doctor has run; ask once, so a configured
+  // engine is not offered a second install.
+  const unchecked = Boolean(
+    state?.readiness.installed && state.readiness.providers === null && !state.readiness.engine.installed,
+  );
+  useEffect(() => {
+    if (!visible || !unchecked) return;
+    runDoctor(host).catch(fail).finally(load);
+  }, [visible, unchecked, host, load, fail]);
 
   useEffect(() => {
     if (!visible) return;
@@ -159,7 +169,7 @@ export function Workbench({ host, visible }: Props) {
               {!selected.needsEngine ? null : readiness.engine.installed ? (
                 <p class="rw-muted">反编译引擎已装好。让 Agent 重试这一步。</p>
               ) : readiness.engine.supported ? (
-                <EngineCheck host={host} readiness={readiness} onChanged={load} onError={fail} />
+                <EngineCheck host={host} readiness={readiness} onChanged={load} onError={fail} missing />
               ) : null}
             </StepDetail>
           </main>

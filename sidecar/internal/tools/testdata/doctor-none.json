@@ -1,0 +1,78 @@
+{
+ "healthy": false,
+ "scope": {
+  "mode": "audit-wide",
+  "clients": [],
+  "providers": [],
+  "skill": false,
+  "target": null
+ },
+ "providerInspections": [
+  {
+   "id": "ghidra",
+   "configured": false,
+   "available": false,
+   "providerVersion": null
+  },
+  {
+   "id": "ida",
+   "configured": false,
+   "available": false,
+   "providerVersion": null
+  },
+  {
+   "id": "jadx",
+   "configured": false,
+   "available": false,
+   "providerVersion": null
+  },
+  {
+   "id": "kuna",
+   "configured": false,
+   "available": false,
+   "providerVersion": null
+  }
+ ],
+ "checks": [
+  {
+   "name": "node",
+   "ok": true,
+   "classification": "healthy"
+  },
+  {
+   "name": "host",
+   "ok": true,
+   "classification": "healthy"
+  },
+  {
+   "name": "hopper",
+   "ok": false,
+   "classification": "missing_analysis_engine"
+  },
+  {
+   "name": "ghidra",
+   "ok": false,
+   "classification": "missing_analysis_engine"
+  },
+  {
+   "name": "ida-registration",
+   "ok": false,
+   "classification": "missing_analysis_engine"
+  },
+  {
+   "name": "jadx",
+   "ok": false,
+   "classification": "missing_analysis_engine"
+  },
+  {
+   "name": "kuna-installation",
+   "ok": false,
+   "classification": "missing_analysis_engine"
+  },
+  {
+   "name": "skill:identity",
+   "ok": false,
+   "classification": "config_drift"
+  }
+ ]
+}

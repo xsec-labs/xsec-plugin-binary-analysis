@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { manageRuntime, runDoctor, runtimeStatus, type RuntimeAction } from "../api/rpc";
-import type { DoctorReport, PluginHost, Readiness, ReaRuntimeStatus } from "../types";
+import type { DoctorCheck, DoctorReport, PluginHost, Readiness, ReaRuntimeStatus } from "../types";
 import { EngineCheck } from "./engine";
 import { StatusIcon } from "./icons";
 
@@ -11,6 +11,17 @@ type Props = {
   onChanged: () => void;
   onError: (error: unknown) => void;
 };
+
+const CLASSIFICATIONS: Record<string, string> = {
+  missing_analysis_engine: "未安装",
+  missing_dependency: "缺少依赖",
+  config_drift: "与当前配置不一致",
+};
+
+function checkStatus(check: DoctorCheck): string {
+  if (check.ok) return "正常";
+  return CLASSIFICATIONS[check.classification ?? ""] ?? "异常";
+}
 
 /** Node.js, REA versions and the decompile engine: what only the user changes. */
 export function Environment({ host, readiness, onChanged, onError }: Props) {
@@ -113,7 +124,7 @@ export function Environment({ host, readiness, onChanged, onError }: Props) {
             <div key={check.name ?? i}>
               <dt>{check.name ?? "check"}</dt>
               <dd>
-                {check.status ?? "unknown"}
+                {checkStatus(check)}
                 {check.detail ? ` · ${check.detail}` : ""}
               </dd>
             </div>
