@@ -59,6 +59,9 @@ type stepReply struct {
 	Note       string             `json:"note,omitempty"`
 }
 
+// engineHint replaces REA's advice to install Ghidra by hand: the panel does it in one click.
+const engineHint = "本机没有反编译引擎。请让用户在逆向工作台点“安装 Ghidra”（插件自动下载、校验并配置，不用自己装），装好后重新运行这一步。"
+
 func registerAgentTools(server *mcp.Server, deps Dependencies) {
 	wb := deps.Workbench
 	reply := func(who caller.Identity, step journal.Step) (stepReply, error) {
@@ -68,6 +71,9 @@ func registerAgentTools(server *mcp.Server, deps Dependencies) {
 			out.Progress = step.Progress[max(0, len(step.Progress)-progressTail):]
 			out.Next = "还在运行，用 rea_wait 取结果；不要重复调用 rea_run。"
 			return out, nil
+		}
+		if step.NeedsEngine && deps.Setup.Engine.Status().Supported {
+			out.Next = engineHint
 		}
 		if step.ResultSize == 0 {
 			return out, nil

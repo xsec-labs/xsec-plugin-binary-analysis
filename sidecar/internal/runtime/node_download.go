@@ -46,7 +46,7 @@ func InstallPortableNode(ctx context.Context, dataDir string, cfg config.Config,
 		return NodeStatus{}, err
 	}
 	defer os.Remove(archivePath)
-	if err := verifyFileSHA256(archivePath, expectedHash); err != nil {
+	if err := VerifyFileSHA256(archivePath, expectedHash); err != nil {
 		return NodeStatus{}, err
 	}
 	destDir := filepath.Join(rootDir, "v"+ver)
@@ -151,9 +151,9 @@ func unpackNodeArchive(archivePath, destDir string, isZip bool) error {
 	}
 	var err error
 	if isZip {
-		err = extractZip(archivePath, staging)
+		err = ExtractZip(archivePath, staging)
 	} else {
-		err = extractTarGz(archivePath, staging)
+		err = ExtractTarGz(archivePath, staging)
 	}
 	if err != nil {
 		_ = os.RemoveAll(staging)

@@ -16,6 +16,7 @@ import (
 
 	"github.com/xsec-labs/xsec-plugin-binary-analysis/sidecar/internal/config"
 	"github.com/xsec-labs/xsec-plugin-binary-analysis/sidecar/internal/envbuilder"
+	"github.com/xsec-labs/xsec-plugin-binary-analysis/sidecar/internal/ghidra"
 	"github.com/xsec-labs/xsec-plugin-binary-analysis/sidecar/internal/runtime"
 )
 
@@ -29,12 +30,17 @@ type Managed struct {
 	DataDir string
 	Runtime *runtime.Manager
 	Config  *config.Store
+	// Engine is the Ghidra and JDK the plugin installed, used where the settings name none.
+	Engine *ghidra.Installer
 }
 
 func (m Managed) resolve(ctx context.Context) (runtime.ActiveRuntime, config.Config, error) {
 	cfg, err := m.Config.Load()
 	if err != nil {
 		return runtime.ActiveRuntime{}, cfg, err
+	}
+	if m.Engine != nil {
+		cfg.GhidraInstallDir, cfg.JavaHome = m.Engine.Defaults(cfg.GhidraInstallDir, cfg.JavaHome)
 	}
 	active, err := m.Runtime.ResolveActive(ctx, cfg)
 	return active, cfg, err

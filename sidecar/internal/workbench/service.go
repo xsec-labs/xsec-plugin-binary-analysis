@@ -2,6 +2,7 @@
 package workbench
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -155,7 +156,8 @@ func (s *Service) execute(ctx context.Context, who caller.Identity, id, tool str
 		func(message string) {
 			at := time.Since(start).Milliseconds()
 			update(func(step *journal.Step) {
-				if !step.Finished() {
+				// REA's last lines can be handled just after its result. A stopped step stays as it is.
+				if step.Status != journal.StatusCancelled && step.Status != journal.StatusInterrupted {
 					step.Progress = append(step.Progress, journal.Progress{AtMs: at, Message: clip(message)})
 				}
 			})
@@ -200,6 +202,8 @@ func (s *Service) record(scope journal.Scope, step *journal.Step, result *mcp.Ca
 		step.Status, step.Digest = journal.StatusFailed, nil
 		if env.Error != nil {
 			step.Error = clip(env.Error.Code + ": " + env.Error.Message)
+			// REA names the providers that could open the file; Ghidra is the one installed here.
+			step.NeedsEngine = env.Error.Code == "provider_unavailable" && bytes.Contains(raw, []byte("ghidra"))
 		} else {
 			step.Error = clip(string(raw))
 		}

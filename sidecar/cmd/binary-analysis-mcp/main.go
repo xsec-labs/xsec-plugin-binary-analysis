@@ -15,6 +15,7 @@ import (
 	"github.com/xsec-labs/xsec-plugin-binary-analysis/sidecar/internal/caller"
 	"github.com/xsec-labs/xsec-plugin-binary-analysis/sidecar/internal/config"
 	"github.com/xsec-labs/xsec-plugin-binary-analysis/sidecar/internal/engine"
+	"github.com/xsec-labs/xsec-plugin-binary-analysis/sidecar/internal/ghidra"
 	"github.com/xsec-labs/xsec-plugin-binary-analysis/sidecar/internal/hostnotify"
 	"github.com/xsec-labs/xsec-plugin-binary-analysis/sidecar/internal/journal"
 	"github.com/xsec-labs/xsec-plugin-binary-analysis/sidecar/internal/runtime"
@@ -54,7 +55,10 @@ func run() error {
 			fmt.Fprintf(os.Stderr, "reverse_workbench_mcp.notify_failed error=%v\n", err)
 		}
 	}
-	rea := engine.Managed{DataDir: dataDir, Runtime: rtMgr, Config: cfgStore}
+	installer := &ghidra.Installer{DataDir: dataDir, Changed: changed}
+	rea := engine.Managed{DataDir: dataDir, Runtime: rtMgr, Config: cfgStore, Engine: installer}
+	setup := &tools.Setup{DataDir: dataDir, Config: cfgStore, Runtime: rtMgr, REA: rea, Engine: installer, Changed: changed}
+	installer.Installed = setup.EngineInstalled
 	pool := engine.NewPool(rea)
 	service := workbench.New(journal.New(dataDir), pool, changed, func() time.Duration {
 		cfg, err := cfgStore.Load()
@@ -64,6 +68,7 @@ func run() error {
 		return time.Duration(cfg.EffectiveTimeout()) * time.Second
 	})
 	defer func() {
+		installer.Close()
 		service.Close()
 		pool.Close()
 	}()
@@ -73,7 +78,7 @@ func run() error {
 		Runtime:   rtMgr,
 		Workbench: service,
 		Callers:   callers(),
-		Setup:     &tools.Setup{DataDir: dataDir, Config: cfgStore, Runtime: rtMgr, REA: rea, Changed: changed},
+		Setup:     setup,
 	})
 	fmt.Fprintf(os.Stderr, "reverse_workbench_mcp.started data_dir_configured=true\n")
 	return server.Run(ctx, transport)

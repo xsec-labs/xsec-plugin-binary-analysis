@@ -20,7 +20,7 @@ type runtimeStatusInput struct {
 }
 
 type runtimeManageInput struct {
-	Action  string `json:"action" jsonschema:"One of install, upgrade, switch, rollback, install_node"`
+	Action  string `json:"action" jsonschema:"One of install, upgrade, switch, rollback, install_node, install_engine, cancel_engine"`
 	Version string `json:"version,omitempty" jsonschema:"Optional exact SemVer or latest"`
 }
 
@@ -65,7 +65,7 @@ func registerPanelTools(server *mcp.Server, deps Dependencies) {
 	})
 	add(server, &mcp.Tool{
 		Name:        "rea_runtime_manage",
-		Description: "Start installing, switching or rolling back REA or a portable Node.js. It runs in the background.",
+		Description: "Start installing, switching or rolling back REA or a portable Node.js, or install the Ghidra engine. It runs in the background.",
 	}, func(_ context.Context, _ map[string]any, in runtimeManageInput) (any, error) {
 		job, err := deps.Setup.Start(strings.ToLower(strings.TrimSpace(in.Action)), in.Version)
 		if err != nil {

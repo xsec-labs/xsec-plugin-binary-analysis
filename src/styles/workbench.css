@@ -151,6 +151,10 @@ h1, h2, h3, p, dl, dd, ol { margin: 0; padding: 0; }
 .rw-check > svg { margin-top: 2px; }
 .rw-check > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .rw-check strong { font-weight: 600; }
+.rw-meter { width: 100%; height: 6px; margin-top: 4px; appearance: none; border: 0; border-radius: 3px; overflow: hidden; background: var(--hairline); }
+.rw-meter::-webkit-progress-bar { background: var(--hairline); }
+.rw-meter::-webkit-progress-value { background: var(--accent); }
+.rw-meter::-moz-progress-bar { background: var(--accent); }
 .rw-versions { display: flex; flex-direction: column; gap: 10px; padding-top: 16px; border-top: 1px solid var(--hairline); }
 .rw-versions h3 { font-size: 13px; font-weight: 600; }
 .rw-versions .rw-input { flex: 1; min-width: 200px; width: auto; }

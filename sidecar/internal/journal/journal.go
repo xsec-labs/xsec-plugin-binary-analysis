@@ -80,7 +80,9 @@ type Step struct {
 	EvidenceID  string          `json:"evidenceId,omitempty"`
 	Digest      *Digest         `json:"digest,omitempty"`
 	Error       string          `json:"error,omitempty"`
-	ResultSize  int             `json:"resultBytes,omitempty"`
+	// NeedsEngine marks a step that failed for want of a decompile engine.
+	NeedsEngine bool `json:"needsEngine,omitempty"`
+	ResultSize  int  `json:"resultBytes,omitempty"`
 	// DeliveredAt is when the Agent was first given the finished step.
 	DeliveredAt *time.Time `json:"deliveredAt,omitempty"`
 }

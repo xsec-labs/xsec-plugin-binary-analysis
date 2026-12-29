@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/xsec-labs/xsec-plugin-binary-analysis/sidecar/internal/config"
+	"github.com/xsec-labs/xsec-plugin-binary-analysis/sidecar/internal/ghidra"
 	"github.com/xsec-labs/xsec-plugin-binary-analysis/sidecar/internal/runtime"
 )
 
@@ -37,6 +38,8 @@ type Readiness struct {
 	Job        Job                `json:"job"`
 	// Providers is nil until rea doctor has run.
 	Providers []string `json:"providers"`
+	// Engine is the plugin's own Ghidra install.
+	Engine ghidra.Status `json:"engine"`
 }
 
 // CLI runs one REA command.
@@ -51,6 +54,7 @@ type Setup struct {
 	Config  *config.Store
 	Runtime *runtime.Manager
 	REA     CLI
+	Engine  *ghidra.Installer
 	Changed func()
 
 	mu   sync.Mutex
@@ -75,7 +79,7 @@ func (s *Setup) Readiness(ctx context.Context) (Readiness, error) {
 	if err != nil {
 		return Readiness{}, err
 	}
-	out := Readiness{Node: status.Node, Installed: status.Installed, REAVersion: status.ActiveVersion, REAError: status.Error, Job: s.Job()}
+	out := Readiness{Node: status.Node, Installed: status.Installed, REAVersion: status.ActiveVersion, REAError: status.Error, Job: s.Job(), Engine: s.Engine.Status()}
 	if raw, err := os.ReadFile(filepath.Join(s.DataDir, doctorFile)); err == nil {
 		var report struct {
 			Native struct {
@@ -92,6 +96,11 @@ func (s *Setup) Readiness(ctx context.Context) (Readiness, error) {
 // Start begins one install or version change.
 func (s *Setup) Start(action, version string) (Job, error) {
 	switch action {
+	// The engine keeps its own progress and lock, and does not queue behind a REA install.
+	case "install_engine":
+		return s.Job(), s.Engine.Start()
+	case "cancel_engine":
+		return s.Job(), s.Engine.Cancel()
 	case "install", "upgrade", "switch", "rollback", "install_node":
 	default:
 		return Job{}, fmt.Errorf("unsupported action %q: expected install, upgrade, switch, rollback, or install_node", action)
@@ -143,6 +152,16 @@ func (s *Setup) apply(ctx context.Context, cfg config.Config, action, version st
 		_, err = s.Runtime.InstallOrUpgrade(ctx, cfg, version)
 	}
 	return err
+}
+
+// EngineInstalled checks the new engine, so the panel shows it without being asked.
+func (s *Setup) EngineInstalled(ctx context.Context) {
+	// The last report predates the engine.
+	_ = os.Remove(filepath.Join(s.DataDir, doctorFile))
+	ctx, cancel := context.WithTimeout(ctx, setupCallLimit)
+	defer cancel()
+	// Without REA there is nothing to ask yet; the panel says to install it.
+	_, _ = s.Doctor(ctx)
 }
 
 // Doctor runs rea doctor and keeps its report.

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { manageRuntime, runDoctor, runtimeStatus, type RuntimeAction } from "../api/rpc";
 import type { DoctorReport, PluginHost, Readiness, ReaRuntimeStatus } from "../types";
+import { EngineCheck } from "./engine";
 import { StatusIcon } from "./icons";
 
 type Props = {
@@ -10,11 +11,6 @@ type Props = {
   onChanged: () => void;
   onError: (error: unknown) => void;
 };
-
-export function engineLine(providers: string[] | null): string {
-  if (providers === null) return "反编译引擎：还没有检测";
-  return providers.length ? `反编译引擎：${providers.join("、")}` : "没有找到反编译引擎";
-}
 
 /** Node.js, REA versions and the decompile engine: what only the user changes. */
 export function Environment({ host, readiness, onChanged, onError }: Props) {
@@ -100,23 +96,16 @@ export function Environment({ host, readiness, onChanged, onError }: Props) {
         )}
       </div>
 
-      <div class="rw-check">
-        <StatusIcon status={readiness.providers?.length ? "done" : "queued"} />
-        <div>
-          <strong>{engineLine(readiness.providers)}</strong>
-          <span class="rw-muted">
-            反编译 EXE、ELF、Mach-O 需要 Ghidra、IDA 或 Hopper。已经装了的话，在插件设置里填写路径
-          </span>
-        </div>
+      <EngineCheck host={host} readiness={readiness} onChanged={onChanged} onError={onError}>
         <button
           type="button"
           class="rw-btn"
-          disabled={blocked || !readiness.installed}
+          disabled={blocked || !readiness.installed || readiness.engine.running}
           onClick={() => attempt(async () => setReport((await runDoctor(host)).report))}
         >
           {busy && !job.running ? "检测中…" : "检测"}
         </button>
-      </div>
+      </EngineCheck>
 
       {report?.checks?.length ? (
         <dl class="rw-rows">

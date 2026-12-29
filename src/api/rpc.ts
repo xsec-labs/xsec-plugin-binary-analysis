@@ -79,7 +79,14 @@ export function runtimeStatus(
   return call(host, "xsec.rea.runtime.status", { checkLatest });
 }
 
-export type RuntimeAction = "install" | "upgrade" | "switch" | "rollback" | "install_node";
+export type RuntimeAction =
+  | "install"
+  | "upgrade"
+  | "switch"
+  | "rollback"
+  | "install_node"
+  | "install_engine"
+  | "cancel_engine";
 
 /** Start an install or version change. It runs in the background; the job shows how it goes. */
 export function manageRuntime(host: PluginHost, action: RuntimeAction, version?: string): Promise<{ job: Job }> {

@@ -63,6 +63,21 @@ export type Readiness = {
   job: Job;
   /** null until rea doctor has run. */
   providers: string[] | null;
+  engine: EngineStatus;
+};
+
+/** The Ghidra and JDK the plugin can install itself. */
+export type EngineStatus = {
+  /** False where there is nothing to download for this platform. */
+  supported: boolean;
+  version?: string;
+  downloadBytes?: number;
+  installed: boolean;
+  running: boolean;
+  phase?: "download_ghidra" | "download_jdk" | "download_natives" | "unpack";
+  done?: number;
+  total?: number;
+  error?: string;
 };
 
 export type StepStatus = "queued" | "running" | "done" | "failed" | "cancelled" | "interrupted";
@@ -82,6 +97,8 @@ export type Step = {
   progress?: Array<{ atMs: number; message: string }>;
   digest?: { headline?: string; rows?: Array<{ k: string; v: string }>; gaps?: string[] };
   error?: string;
+  /** REA could not run it for want of a decompile engine. */
+  needsEngine?: boolean;
   resultBytes?: number;
   deliveredAt?: string;
 };

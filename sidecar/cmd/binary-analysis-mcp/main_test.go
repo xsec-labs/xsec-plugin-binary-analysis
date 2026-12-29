@@ -84,7 +84,12 @@ func TestSidecarCarriesARequestToREAAndBack(t *testing.T) {
 	<-refreshed
 
 	state, failed := call("alpha", "rea_workbench_state", nil)
-	if failed || !strings.Contains(state, "inventory started") ||
+	// The sidecar may record REA's progress just after its result; each record sends a notice.
+	for !failed && !strings.Contains(state, "inventory started") {
+		<-refreshed
+		state, failed = call("alpha", "rea_workbench_state", nil)
+	}
+	if failed ||
 		!strings.Contains(state, `"installed":true`) || !strings.Contains(state, `"deliveredAt"`) {
 		t.Fatalf("panel state: %s", state)
 	}

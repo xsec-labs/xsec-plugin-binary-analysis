@@ -50,6 +50,7 @@ type Pool struct {
 	slots    map[string]*slot
 	live     int
 	progress map[string]func(message string)
+	last     map[string]string // actor to the token of its newest call
 	closed   bool
 }
 
@@ -57,7 +58,7 @@ type Pool struct {
 func NewPool(launcher Launcher) *Pool {
 	return &Pool{
 		launcher: launcher, changed: make(chan struct{}),
-		slots: map[string]*slot{}, progress: map[string]func(string){},
+		slots: map[string]*slot{}, progress: map[string]func(string){}, last: map[string]string{},
 	}
 }
 
@@ -66,14 +67,12 @@ func NewPool(launcher Launcher) *Pool {
 func (p *Pool) Call(ctx context.Context, actor, token, tool string, arguments map[string]any, started func(), progress func(string)) (*mcp.CallToolResult, error) {
 	var result *mcp.CallToolResult
 	err := p.use(ctx, actor, func(session *mcp.ClientSession) error {
+		// The token stays until the actor's next call: notifications are handled apart from the
+		// result, so the last ones can still be on their way when CallTool returns.
 		p.mu.Lock()
-		p.progress[token] = progress
+		delete(p.progress, p.last[actor])
+		p.last[actor], p.progress[token] = token, progress
 		p.mu.Unlock()
-		defer func() {
-			p.mu.Lock()
-			delete(p.progress, token)
-			p.mu.Unlock()
-		}()
 		started()
 		params := &mcp.CallToolParams{Name: tool, Arguments: arguments}
 		params.SetProgressToken(token)

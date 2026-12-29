@@ -19,7 +19,8 @@ const (
 	extractDirPerm      = 0o755
 )
 
-func verifyFileSHA256(path, expectedHex string) error {
+// VerifyFileSHA256 fails unless the file has this SHA-256.
+func VerifyFileSHA256(path, expectedHex string) error {
 	f, err := os.Open(path)
 	if err != nil {
 		return fmt.Errorf("open archive for checksum: %w", err)
@@ -36,7 +37,8 @@ func verifyFileSHA256(path, expectedHex string) error {
 	return nil
 }
 
-func extractTarGz(archivePath, destDir string) error {
+// ExtractTarGz unpacks an archive with one top directory into destDir, without that directory.
+func ExtractTarGz(archivePath, destDir string) error {
 	f, err := os.Open(archivePath)
 	if err != nil {
 		return fmt.Errorf("open tar.gz: %w", err)
@@ -83,7 +85,8 @@ func writeTarEntry(destDir string, hdr *tar.Header, r io.Reader) error {
 	}
 }
 
-func extractZip(archivePath, destDir string) error {
+// ExtractZip unpacks an archive with one top directory into destDir, without that directory.
+func ExtractZip(archivePath, destDir string) error {
 	zr, err := zip.OpenReader(archivePath)
 	if err != nil {
 		return fmt.Errorf("open zip: %w", err)

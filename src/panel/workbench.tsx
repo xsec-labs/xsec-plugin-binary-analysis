@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { cancelStep, fetchState, syncSettings } from "../api/rpc";
 import type { PluginHost, WorkbenchState } from "../types";
-import { engineLine, Environment } from "./environment";
+import { EngineCheck, engineLine } from "./engine";
+import { Environment } from "./environment";
 import { isRunning } from "./format";
 import { StepDetail } from "./step-detail";
 import { StepList } from "./step-list";
@@ -44,6 +45,14 @@ export function Workbench({ host, visible }: Props) {
     const updates = host.onData(UPDATES, () => void load());
     return () => updates.dispose();
   }, [host, load]);
+
+  // Another session's sidecar may be the one installing; its progress is not pushed to this panel.
+  const installing = state?.readiness.engine.running ?? false;
+  useEffect(() => {
+    if (!visible || !installing) return;
+    const timer = setInterval(() => void load(), 2000);
+    return () => clearInterval(timer);
+  }, [visible, installing, load]);
 
   useEffect(() => {
     if (!visible) return;
@@ -130,7 +139,7 @@ export function Workbench({ host, visible }: Props) {
           </main>
           <footer class="rw-footer">
             <span>REA {readiness.reaVersion} 已就绪</span>
-            <span>{engineLine(readiness.providers)}</span>
+            <span>{engineLine(readiness)}</span>
           </footer>
         </>
       ) : (
@@ -146,7 +155,13 @@ export function Workbench({ host, visible }: Props) {
               following={!picked}
               onPick={(id) => setPicked(id === latest.id ? undefined : id)}
             />
-            <StepDetail step={selected} />
+            <StepDetail step={selected}>
+              {!selected.needsEngine ? null : readiness.engine.installed ? (
+                <p class="rw-muted">反编译引擎已装好。让 Agent 重试这一步。</p>
+              ) : readiness.engine.supported ? (
+                <EngineCheck host={host} readiness={readiness} onChanged={load} onError={fail} />
+              ) : null}
+            </StepDetail>
           </main>
           {conclusion ? (
             <aside class="rw-conclusion">

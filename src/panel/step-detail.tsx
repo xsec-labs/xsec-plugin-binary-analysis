@@ -4,7 +4,8 @@ import type { Step, StepStatus } from "../types";
 import { argumentRows, clock, duration, isRunning, progressText, stepTime } from "./format";
 import { StatusIcon } from "./icons";
 
-export function StepDetail({ step }: { step: Step }) {
+/** children is what the user can do about a step that failed. */
+export function StepDetail({ step, children }: { step: Step; children?: ComponentChildren }) {
   const running = isRunning(step);
   return (
     <article class="rw-detail">
@@ -36,6 +37,7 @@ export function StepDetail({ step }: { step: Step }) {
             <p class="rw-muted">{step.status === "queued" ? "等 REA 空出来。" : "REA 正在处理。"}</p>
           ) : null}
           {step.error ? <p class="rw-error">{step.error}</p> : null}
+          {children}
         </Hop>
 
         <Hop
