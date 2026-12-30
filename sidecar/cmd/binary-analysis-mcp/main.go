@@ -21,7 +21,7 @@ import (
 	"github.com/xsec-labs/xsec-plugin-binary-analysis/sidecar/internal/runtime"
 	"github.com/xsec-labs/xsec-plugin-binary-analysis/sidecar/internal/tools"
 	"github.com/xsec-labs/xsec-plugin-binary-analysis/sidecar/internal/workbench"
-	"github.com/xsec-labs/xsec-plugin-binary-analysis/sidecar/pkg/hostsdk"
+	"github.com/xsec-labs/xsec-plugins/sdk/go/hostsdk"
 )
 
 const pluginDataEnv = "PLUGIN_DATA"
@@ -87,7 +87,8 @@ func run() error {
 // callers identifies callers through the Host RPC the Host injects. Without it the settings calls
 // still work, and every call that reads or writes records fails.
 func callers() caller.Resolver {
-	client, err := hostsdk.NewFromEnv()
+	endpoint, _ := hostsdk.EndpointFromEnv()
+	client, err := hostsdk.New(endpoint, 30*time.Second)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "reverse_workbench_mcp.host_rpc_unavailable error=%v\n", err)
 		return caller.Unavailable{Err: err}
