@@ -20,6 +20,10 @@ const (
 	reaPackageName     = "rea-agents"
 	reaRuntimeDirName  = "rea-runtime"
 	reaVersionsDirName = "versions"
+	// DefaultREAVersion installs when the user names no version. The workbench's tool list and
+	// the Desktop's approval-free rule were checked against this release, so a newer one is
+	// taken only when the user asks for it.
+	DefaultREAVersion  = "7.2.0"
 	reaStagingDirName  = "staging"
 	reaCurrentFileName = "current.json"
 	registryTimeout    = 20 * time.Second

@@ -40,7 +40,7 @@ const RUNTIME_FIELDS: readonly FieldSpec[] = [
   {
     key: "pinnedReaVersion",
     label: "默认锁定 REA 版本（可选）",
-    placeholder: "留空默认跟踪 npm latest，如 7.1.0",
+    placeholder: "留空装测试过的 7.2.0；写 latest 跟踪最新版",
     hint: "在工作台未显式输入版本点击安装/更新时生效。",
   },
   {

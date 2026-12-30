@@ -139,7 +139,7 @@ export function Environment({ host, readiness, onChanged, onError }: Props) {
             <input
               class="rw-input"
               aria-label="REA 版本号"
-              placeholder="留空装最新版，或写版本号如 7.2.0"
+              placeholder="版本号或 latest，留空装默认版本"
               value={version}
               onInput={(e) => setVersion((e.target as HTMLInputElement).value)}
             />

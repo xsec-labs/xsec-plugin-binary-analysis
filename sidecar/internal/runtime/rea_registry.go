@@ -66,7 +66,10 @@ func (m *Manager) listInstalledVersionsLocked() []string {
 
 func normalizeRequestedSpec(requested string) (string, error) {
 	spec := strings.TrimSpace(requested)
-	if spec == "" || spec == "latest" {
+	switch spec {
+	case "":
+		return DefaultREAVersion, nil
+	case "latest":
 		return "latest", nil
 	}
 	return ValidateExactPackageVersion(spec)

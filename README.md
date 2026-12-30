@@ -33,6 +33,8 @@ is done by the user in the panel and is not an Agent tool.
 
 `rea-agents` and the portable Node.js are installed, upgraded and rolled back under `${PLUGIN_DATA}`,
 separate from the plugin package.
+Installing without naming a version takes `rea-agents` 7.2.0, the release the tool list was checked
+against; `latest` or another exact version has to be asked for.
 
 ## The decompile engine
 
