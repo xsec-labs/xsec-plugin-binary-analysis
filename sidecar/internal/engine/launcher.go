@@ -76,7 +76,7 @@ func (m Managed) Connect(ctx context.Context, options *mcp.ClientOptions) (*mcp.
 	configureProcessGroup(cmd)
 	stderr := &tail{}
 	cmd.Stderr = stderr
-	client := mcp.NewClient(&mcp.Implementation{Name: "xsec-reverse-workbench", Version: "1.0.0"}, options)
+	client := mcp.NewClient(&mcp.Implementation{Name: "xsec-reverse-workbench", Version: "1.0.1"}, options)
 	connectCtx, cancel := context.WithTimeout(ctx, connectTimeout)
 	defer cancel()
 	session, err := client.Connect(connectCtx, &mcp.CommandTransport{Command: cmd}, nil)

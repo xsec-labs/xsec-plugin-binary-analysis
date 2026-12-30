@@ -17,7 +17,7 @@ import (
 
 const (
 	serverName    = "xsec-reverse-workbench"
-	serverVersion = "1.0.0"
+	serverVersion = "1.0.1"
 )
 
 // Dependencies wires the sidecar services into the tool handlers.
