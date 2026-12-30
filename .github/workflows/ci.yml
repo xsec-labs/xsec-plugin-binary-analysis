@@ -48,3 +48,18 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           pnpm verify
+
+  # Temporary: one-off trial of the one-click install on Windows. Removed after it ran.
+  windows-trial:
+    runs-on: windows-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: sidecar/go.mod
+          cache-dependency-path: sidecar/go.sum
+      - name: Install the engines and decompile one function
+        shell: bash
+        working-directory: sidecar
+        run: TRIAL_ROOT="$RUNNER_TEMP/trial" go test -run TestRealWindowsTrial -v -timeout 40m ./cmd/binary-analysis-mcp
