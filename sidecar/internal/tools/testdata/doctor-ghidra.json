@@ -1,0 +1,113 @@
+{
+ "healthy": false,
+ "scope": {
+  "mode": "audit-wide",
+  "clients": [],
+  "providers": [],
+  "skill": false,
+  "target": null
+ },
+ "providerInspections": [
+  {
+   "id": "ghidra",
+   "configured": true,
+   "available": true,
+   "providerVersion": "12.2"
+  },
+  {
+   "id": "ida",
+   "configured": false,
+   "available": false,
+   "providerVersion": null
+  },
+  {
+   "id": "jadx",
+   "configured": false,
+   "available": false,
+   "providerVersion": null
+  },
+  {
+   "id": "kuna",
+   "configured": false,
+   "available": false,
+   "providerVersion": null
+  }
+ ],
+ "checks": [
+  {
+   "name": "node",
+   "ok": true,
+   "classification": "healthy"
+  },
+  {
+   "name": "host",
+   "ok": true,
+   "classification": "healthy"
+  },
+  {
+   "name": "hopper",
+   "ok": false,
+   "classification": "missing_analysis_engine"
+  },
+  {
+   "name": "ghidra",
+   "ok": true,
+   "classification": "healthy"
+  },
+  {
+   "name": "ghidra-platform",
+   "ok": true,
+   "classification": "healthy"
+  },
+  {
+   "name": "ghidra-architecture",
+   "ok": true,
+   "classification": "healthy"
+  },
+  {
+   "name": "ghidra-installation",
+   "ok": true,
+   "classification": "healthy"
+  },
+  {
+   "name": "ghidra-version",
+   "ok": true,
+   "classification": "healthy"
+  },
+  {
+   "name": "ghidra-headless",
+   "ok": true,
+   "classification": "healthy"
+  },
+  {
+   "name": "ghidra-native_decompiler",
+   "ok": true,
+   "classification": "healthy"
+  },
+  {
+   "name": "ghidra-java",
+   "ok": true,
+   "classification": "healthy"
+  },
+  {
+   "name": "ida-registration",
+   "ok": false,
+   "classification": "missing_analysis_engine"
+  },
+  {
+   "name": "jadx",
+   "ok": false,
+   "classification": "missing_analysis_engine"
+  },
+  {
+   "name": "kuna-installation",
+   "ok": false,
+   "classification": "missing_analysis_engine"
+  },
+  {
+   "name": "skill:identity",
+   "ok": false,
+   "classification": "config_drift"
+  }
+ ]
+}

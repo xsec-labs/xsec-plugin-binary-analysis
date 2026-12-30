@@ -2,32 +2,49 @@ name: Plugin source validation
 
 on:
   push:
-    branches: [main, beta]
+    branches: [main]
   pull_request:
-    branches: [main, beta]
+    branches: [main]
 
 permissions:
   contents: read
 
 jobs:
-  rust:
-    runs-on: ubuntu-latest
+  sidecar:
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch tip, pinned by commit (not a tag)
+      - uses: actions/setup-go@v5
         with:
-          components: clippy
-      - name: Run the Rust tests
-        run: cargo test --workspace --locked
-      - name: Lint the Rust crates
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+          go-version-file: sidecar/go.mod
+          cache-dependency-path: sidecar/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Vet and test Go REA bridge sidecar
+        working-directory: sidecar
+        run: |
+          go vet ./...
+          go test -v -race ./...
+      - name: Cross-compile static binaries for all 3 targets
+        working-directory: sidecar
+        run: |
+          CGO_ENABLED=0 GOOS=darwin  GOARCH=arm64 go build -trimpath -o /tmp/binary-analysis-mcp-darwin-arm64 ./cmd/binary-analysis-mcp
+          CGO_ENABLED=0 GOOS=linux   GOARCH=amd64 go build -trimpath -o /tmp/binary-analysis-mcp-linux-amd64 ./cmd/binary-analysis-mcp
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -o /tmp/binary-analysis-mcp-windows-amd64.exe ./cmd/binary-analysis-mcp
 
-  python:
-    runs-on: ubuntu-latest
+  frontend:
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: pnpm/action-setup@v4
         with:
-          python-version: "3.12"
-      - name: Run the Python tests
-        run: python3 -m unittest discover -s tests -v
+          version: "10.34.5"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+      - name: Typecheck, build, and test frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm verify

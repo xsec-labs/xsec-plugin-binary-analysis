@@ -1,50 +1,60 @@
-# XSEC Binary Analysis
+# XSEC Reverse Workbench (`com.xsec.binary-analysis`)
 
-`com.xsec.binary-analysis` is the first-party, on-demand binary-analysis plugin
-for XSEC Desktop. It keeps authorization, sample intake, debug process lifecycle,
-approval, signing keys and audit records in the Desktop Host. The plugin owns only
-its portable skill, isolated frontend, structured stdio MCP server and analysis cache
-inside `PLUGIN_DATA`.
+XSEC Desktop's **逆向工作台**. The Agent runs [REA](https://github.com/morluto/rea) (`rea-agents`)
+static analysis through it; the panel shows each step and the result goes back to the Agent. The user
+asks in the chat and does not have to click anything in the panel.
 
-## Engines
+## How a step runs
 
-- **Full analysis** is the default and requires the reviewed radare2 6.2.2 and
-  r2ghidra 6.2.2 bundle supplied by the release artifact.
-- **Fast analysis** is explicit-only and uses Recurse's Apache-2.0 native/WASM
-  analysis abstraction pinned in `Cargo.toml`.
+1. The Agent calls `rea_run` with a purpose, a REA tool and its arguments.
+2. The sidecar records the step for the caller's project and assignment (identity comes from the
+   Host, never from the arguments) and runs the tool in the background. A plugin call is limited to
+   20 seconds, so `rea_run` and `rea_wait` answer within 15 and a long step is read later.
+3. REA's progress goes into the step, and `notifications/resources/updated` makes the panel read again.
+4. The panel shows the request, the run and what went back. `rea_conclude` puts the Agent's
+   conclusion under the steps it rests on.
 
-Every MCP response uses hexadecimal address strings and includes a coverage/truncation
-indicator. The server never exposes arbitrary engine commands, shell text, filesystem
-paths or signer's secret material.
+Each Agent (main or sub) has its own REA process, at most 4 at once, closed after 10 idle minutes.
 
-## Workbench
+## Permissions
 
-The context-bound frontend exposes sample paging, full/fast analysis, function
-inspection, references, annotations, evidence creation, local debugging, patch
-draft/export and signer configuration. Debugger control and writes, patch export,
-and signer configuration are sent through the Host approval and audit boundary.
-Complex operations use JSON objects validated by the MCP schema; the panel accepts
-no engine or shell command text.
+`sidecar/internal/policy` lists the REA tools the workbench runs: static analysis only. A tool a new
+REA release adds stays closed until it is added to the list. Debuggers, Frida, device and process
+control, screen recording and REA's own settings are not offered, and arguments that choose a
+program, a working directory or an output path are refused. Installing or switching REA and Node.js
+is done by the user in the panel and is not an Agent tool.
 
-The frontend controller owns a view for the active context. Updating context
-releases the previous view's event listeners and polling timer before loading
-the new sample list. Disposal clears the mounted DOM, and late responses cannot
-write into a newer view. Request failures propagate to the appropriate Host or
-user-action boundary; view cancellation is recorded separately. The 22 frontend
-Host methods use literal broker calls with the existing manifest permissions and
-parameters. See [browser lifecycle checks](tests/browser_lifecycle/README.md) for
-the real Repository component regression and its native acceptance limits.
+## Requirements
 
-## Development
+- XSEC Desktop with Plugin API `^2.4.0`.
+- Node.js `^22.23.4 || ^24.22.1 || >=26.12.1`; the panel can download a portable copy.
+- Decompiling PE/ELF/Mach-O needs Ghidra, IDA or Hopper; REA does not bundle one. The panel can
+  install Ghidra for you (below), or set the path of an installed engine in the plugin settings.
+
+`rea-agents` and the portable Node.js are installed, upgraded and rolled back under `${PLUGIN_DATA}`,
+separate from the plugin package.
+Installing without naming a version takes `rea-agents` 7.2.0, the release the tool list was checked
+against; `latest` or another exact version has to be asked for.
+
+## The decompile engine
+
+"安装 Ghidra" downloads Ghidra and a Temurin JDK 25 into `${PLUGIN_DATA}/engine`, about 700 MB. The
+versions, URLs and SHA-256 are pinned in `sidecar/internal/ghidra/release.json`; a partial download
+resumes. A path set in the plugin settings wins over the installed one.
+
+Official Ghidra has no macOS decompiler. `.github/workflows/ghidra-natives.yml` builds it on a macOS
+runner, decompiles a function with it, and publishes it once as the prerelease named by
+`natives.tag`. To move to a new Ghidra, update `ghidra`, `gradle` and `natives.tag` in
+`release.json`, let the workflow publish, then pin the new asset's SHA-256 and size.
+
+## Development & Verification
 
 ```sh
-rtk cargo test --workspace --locked
-rtk python3 -m unittest discover -s tests -v
-rtk cargo clippy --workspace --all-targets -- -D warnings
-rtk sh scripts/build-native-sidecar.sh <rust-target> bin/binary-analysis-mcp
-rtk pnpm --dir ../desktop plugin validate "$PWD"
-rtk pnpm --dir ../desktop plugin build "$PWD"
-```
+# Sidecar (Go)
+cd sidecar && go vet ./... && go test -v -race ./...
+CGO_ENABLED=0 go build -trimpath -o ../bin/binary-analysis-mcp ./cmd/binary-analysis-mcp
 
-For frontend or Sidecar work, follow XSEC Desktop's real-host logging checklist in
-`desktop/docs/plugins/development-logging.md`; the preview command is not a Host test.
+# Frontend (Preact + TypeScript single-ESM)
+pnpm install --frozen-lockfile
+pnpm verify
+```
