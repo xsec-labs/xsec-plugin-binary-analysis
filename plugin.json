@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "com.xsec.binary-analysis",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "XSEC Reverse Workbench: the Agent runs REA (rea-agents) static analysis through it, and the panel shows each step",
   "author": {
     "name": "XSEC"
@@ -16,7 +16,7 @@
         "zh-CN": "逆向工作台"
       },
       "publisher": "XSEC",
-      "icon": "./assets/icon.png",
+      "icon": "binary",
       "engines": {
         "xsec": ">=0.1.0",
         "pluginApi": "^2.4.0"
@@ -54,7 +54,7 @@
         "workspaceTools": {
           "binary-analysis": {
             "title": "逆向工作台",
-            "icon": "./assets/icon.png",
+            "icon": "binary",
             "scope": "assignment",
             "launchable": true,
             "policy": "singleton",
@@ -76,7 +76,7 @@
             "title": "逆向工作台",
             "group": "plugins",
             "page": "settings",
-            "icon": "./assets/icon.png",
+            "icon": "binary",
             "order": 160
           }
         },
