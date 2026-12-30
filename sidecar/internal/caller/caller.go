@@ -6,9 +6,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 
-	"github.com/xsec-labs/xsec-plugin-binary-analysis/sidecar/pkg/hostsdk"
+	"github.com/xsec-labs/xsec-plugins/sdk/go/hostsdk"
 )
 
 // Identity is who made one call.
@@ -35,11 +34,11 @@ type Host struct {
 
 // Resolve implements Resolver.
 func (h Host) Resolve(ctx context.Context, meta map[string]any) (Identity, error) {
-	handle, _ := meta[hostsdk.ContextHandleMetaKey].(string)
-	if strings.TrimSpace(handle) == "" {
+	handle := hostsdk.Handle(meta)
+	if handle == "" {
 		return Identity{}, errors.New("逆向工作台需要宿主提供的调用身份，本次调用没有带上")
 	}
-	got, err := h.Client.ContextResolve(ctx, handle, "")
+	got, err := h.Client.ResolveContext(ctx, handle, "")
 	if err != nil {
 		return Identity{}, fmt.Errorf("向宿主确认调用身份失败: %w", err)
 	}
