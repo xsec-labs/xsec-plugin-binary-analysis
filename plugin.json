@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "com.xsec.binary-analysis",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "XSEC Reverse Workbench: the Agent runs REA (rea-agents) static analysis through it, and the panel shows each step",
   "author": {
     "name": "XSEC"

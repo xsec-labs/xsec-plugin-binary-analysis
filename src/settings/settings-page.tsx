@@ -46,7 +46,7 @@ const RUNTIME_FIELDS: readonly FieldSpec[] = [
   {
     key: "timeoutSeconds",
     label: "单步分析超时（秒）",
-    placeholder: "默认 600（范围 15 - 1800）",
+    placeholder: "默认 1800（范围 15 - 1800）",
     hint: "超过后停止这一步。保存后对下一步生效。",
     numeric: true,
   },
