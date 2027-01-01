@@ -12,7 +12,7 @@ createInterface({ input: process.stdin }).on("line", (line) => {
     send({ id, result: { tools: ["inspect_artifact", "start_gdb_session"].map((name) => ({ name, description: name, inputSchema: { type: "object" } })) } });
   } else if (method === "tools/call") {
     send({ method: "notifications/progress", params: { progressToken: params._meta.progressToken, progress: 1, message: "inventory started" } });
-    send({ id, result: { content: [], structuredContent: { evidence_id: "ev_fake", normalized_result: { files: [params.arguments.path] } } } });
+    send({ id, result: { content: [], structuredContent: { startup_timeout_ms: process.env.REA_GHIDRA_STARTUP_TIMEOUT_MS, evidence_id: "ev_fake", normalized_result: { files: [params.arguments.path] } } } });
   } else if (id !== undefined) {
     send({ id, result: {} });
   }

@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os/exec"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -60,13 +61,21 @@ func (m Managed) Signature(ctx context.Context) (string, error) {
 	return hex.EncodeToString(sum[:]), nil
 }
 
+// analysisEnv gives Ghidra as long as a step may run. REA stops the first import and analysis after
+// 330 s by default, which a binary of a few tens of MB exceeds, whatever the step timeout says.
+func analysisEnv(cfg config.Config) map[string]string {
+	timeout := time.Duration(cfg.EffectiveTimeout()) * time.Second
+	return map[string]string{"REA_GHIDRA_STARTUP_TIMEOUT_MS": strconv.FormatInt(timeout.Milliseconds(), 10)}
+}
+
 // Connect implements Launcher.
 func (m Managed) Connect(ctx context.Context, options *mcp.ClientOptions) (*mcp.ClientSession, func(), error) {
 	active, cfg, err := m.resolve(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
-	env, err := envbuilder.Build(envbuilder.Options{DataDir: m.DataDir, NodeBin: active.NodePath, Config: cfg})
+	env, err := envbuilder.Build(envbuilder.Options{DataDir: m.DataDir, NodeBin: active.NodePath, Config: cfg,
+		Extra: analysisEnv(cfg)})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -76,7 +85,7 @@ func (m Managed) Connect(ctx context.Context, options *mcp.ClientOptions) (*mcp.
 	configureProcessGroup(cmd)
 	stderr := &tail{}
 	cmd.Stderr = stderr
-	client := mcp.NewClient(&mcp.Implementation{Name: "xsec-reverse-workbench", Version: "1.0.1"}, options)
+	client := mcp.NewClient(&mcp.Implementation{Name: "xsec-reverse-workbench", Version: "1.0.2"}, options)
 	connectCtx, cancel := context.WithTimeout(ctx, connectTimeout)
 	defer cancel()
 	session, err := client.Connect(connectCtx, &mcp.CommandTransport{Command: cmd}, nil)

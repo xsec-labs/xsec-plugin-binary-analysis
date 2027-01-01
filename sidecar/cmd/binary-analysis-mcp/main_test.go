@@ -24,6 +24,9 @@ func TestSidecarCarriesARequestToREAAndBack(t *testing.T) {
 	}
 	dataDir := t.TempDir()
 	installFakeREA(t, dataDir)
+	if err := os.WriteFile(filepath.Join(dataDir, "config.json"), []byte(`{"timeoutSeconds":900}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
 
 	host := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		handle := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
@@ -79,6 +82,10 @@ func TestSidecarCarriesARequestToREAAndBack(t *testing.T) {
 	}
 	if reply.Status != "done" || reply.EvidenceID != "ev_fake" || reply.Result["normalized_result"] == nil {
 		t.Fatalf("rea_run reply: %s", text)
+	}
+	// Ghidra's first analysis gets as long as the step does; REA alone would stop it after 330 s.
+	if reply.Result["startup_timeout_ms"] != "900000" {
+		t.Fatalf("REA startup timeout: %s", text)
 	}
 	// Desktop never subscribes to resources, so the notice has to arrive without a subscription.
 	<-refreshed
